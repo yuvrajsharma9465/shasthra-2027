@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="725" viewBox="0 0 1000 725" role="img" aria-labelledby="title desc">
+<title id="title">Shasthra 2027 system architecture</title><desc id="desc">Four staff roles access a secure web application with role authorization, five business modules, PostgreSQL, backups and monitoring.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#526783"/></marker><style>text{font-family:Arial,sans-serif;fill:#14253b;text-anchor:middle}.h{font-size:17px;font-weight:bold}.s{font-size:12px;fill:#43566e}.line{fill:none;stroke:#526783;stroke-width:2;marker-end:url(#arrow)}.plain{fill:none;stroke:#526783;stroke-width:2}</style></defs>
+<rect width="1000" height="725" rx="15" fill="#f5f8fc"/>
+<text x="500" y="35" font-size="25" font-weight="bold">Shasthra 2027 | System architecture</text><text x="500" y="58" class="s">Proposed modular Django application · 1,500 participant records · Design v0.1</text>
+<g fill="#e4ecff" stroke="#809bdc" stroke-width="1.5"><rect x="65" y="82" width="195" height="61" rx="10"/><rect x="290" y="82" width="195" height="61" rx="10"/><rect x="515" y="82" width="195" height="61" rx="10"/><rect x="740" y="82" width="195" height="61" rx="10"/></g>
+<g class="h"><text x="162.5" y="108">Admin</text><text x="387.5" y="108">Judge</text><text x="612.5" y="108">Mentor</text><text x="837.5" y="108">Coordinator</text></g><g class="s"><text x="162.5" y="127">Management</text><text x="387.5" y="127">Evaluation</text><text x="612.5" y="127">Team guidance</text><text x="837.5" y="127">QR / manual check-in</text></g>
+<path class="plain" d="M162.5 143V161H837.5V143M387.5 143V161M612.5 143V161"/><path class="line" d="M500 161V185"/>
+<rect x="300" y="185" width="400" height="55" rx="10" fill="#dbeefc" stroke="#73a8d4"/><text x="500" y="207" class="h">HTTPS reverse proxy</text><text x="500" y="225" class="s">Web dashboard · TLS · request routing</text>
+<path class="line" d="M500 240V263"/>
+<rect x="25" y="263" width="950" height="240" rx="14" fill="#ffffff" stroke="#9bb2ca" stroke-dasharray="5 4"/><text x="126" y="286" class="s" font-weight="bold">DJANGO APPLICATION</text>
+<rect x="305" y="277" width="390" height="55" rx="9" fill="#d9f1e7" stroke="#6cae92"/><text x="500" y="299" class="h">WSGI application workers</text><text x="500" y="317" class="s">Authentication · role / object authorization</text>
+<path class="plain" d="M500 332V350H117V364M500 350H883V364M308 350V364M692 350V364"/><path class="line" d="M500 350V364"/>
+<g fill="#eee8fc" stroke="#ad99d2"><rect x="40" y="364" width="154" height="72" rx="8"/><rect x="231" y="364" width="154" height="72" rx="8"/><rect x="423" y="364" width="154" height="72" rx="8"/><rect x="615" y="364" width="154" height="72" rx="8"/><rect x="806" y="364" width="154" height="72" rx="8"/></g>
+<g class="h"><text x="117" y="391">Events</text><text x="308" y="391">Attendance</text><text x="500" y="391">Evaluation</text><text x="692" y="391">Mentoring</text><text x="883" y="391">Reports</text></g><g class="s"><text x="117" y="410">Roster / teams</text><text x="308" y="410">QR / manual</text><text x="500" y="410">Rubric / scores</text><text x="692" y="410">Notes / progress</text><text x="883" y="410">Audit / exports</text></g>
+<path class="plain" d="M117 436V460H883V436M308 436V460M500 436V460M692 436V460"/><path class="line" d="M500 460V527"/>
+<text x="500" y="486" class="s">Transactions · validation · database constraints</text>
+<rect x="320" y="527" width="360" height="72" rx="11" fill="#fff0ce" stroke="#c7a34e"/><text x="500" y="553" class="h">PostgreSQL</text><text x="500" y="574" class="s">Users · events · attendance · scores · audit logs</text>
+<path class="line" d="M500 599V628"/><rect x="320" y="628" width="360" height="49" rx="9" fill="#e4e9ef" stroke="#9baabc"/><text x="500" y="658" class="h">Protected backups / restore</text>
+<rect x="735" y="527" width="230" height="72" rx="10" fill="#e4e9ef" stroke="#9baabc"/><text x="850" y="553" class="h">Health checks &amp; logs</text><text x="850" y="574" class="s">Monitor failures and latency</text><path class="line" stroke-dasharray="5 4" d="M695 305H978V507H850V527"/>
+<rect x="35" y="527" width="230" height="72" rx="10" fill="#fff" stroke="#9baabc"/><text x="150" y="553" class="h">Outage fallback</text><text x="150" y="574" class="s">Restricted roster / reconciliation</text><path class="line" stroke-dasharray="5 4" d="M265 563H320"/>
+<text x="500" y="705" class="s">Capacity and performance must be verified by testing before production.</text>
+</svg>
