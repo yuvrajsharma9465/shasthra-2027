@@ -1,0 +1,16 @@
+{% load static %}
+<div class="google-area">
+{% if google_id %}
+  <form id="google-login" action="{% url 'google' purpose %}" method="post" class="stack" data-google-id="{{ google_id }}" data-nonce="{{ nonce }}">
+    {% csrf_token %}<input type="hidden" name="credential">
+    {% if purpose == 'link' %}<label>Confirm your {% if my_team %}Team ID{% else %}password{% endif %}<input type="password" autocomplete="current-password" name="current_password" required></label>{% endif %}
+    <div id="google-button"></div><small id="google-hint" role="status">Loading Google sign-in…</small>
+  </form>
+  <script defer src="https://accounts.google.com/gsi/client" referrerpolicy="strict-origin-when-cross-origin"></script>
+  <script defer src="{% static 'google.js' %}?v=S27r8"></script>
+{% else %}
+  <details class="google-info"><summary><span aria-hidden="true">G</span> Sign in with Google {% if purpose != 'link' %}· Setup required{% endif %}</summary>
+    <small>{% if member.role == 'admin' %}Add your Google Web client ID in <a class="textlink" href="{% url 'settings' %}">Event settings</a>.{% else %}Google sign-in is awaiting organiser setup. Use your assigned credentials for now.{% endif %}</small>
+  </details>
+{% endif %}
+</div>

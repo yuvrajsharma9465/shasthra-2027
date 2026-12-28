@@ -1,0 +1,5 @@
+{% load ui humanize %}
+<footer class="pager"><span>{{ rows.start_index }}–{{ rows.end_index }} of {{ rows.paginator.count|intcomma }}</span><div class="row">
+{% if rows.has_previous %}<a class="btn" href="?{{ filters }}&amp;page={{ rows.previous_page_number }}" aria-label="Previous page">{% icon "chevron-left" 15 %}</a>{% endif %} {{ rows.number }} / {{ rows.paginator.num_pages }}
+{% if rows.has_next %}<a class="btn" href="?{{ filters }}&amp;page={{ rows.next_page_number }}" aria-label="Next page">{% icon "chevron-right" 15 %}</a>{% endif %}
+</div></footer>

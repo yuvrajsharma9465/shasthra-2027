@@ -8,6 +8,7 @@ venv/
 *.sqlite3
 *.log
 media/
+private-files/
 staticfiles/
 .pytest_cache/
 .coverage
@@ -15,3 +16,11 @@ htmlcov/
 .DS_Store
 .vscode/
 .idea/
+
+.local-key
+*.sqlite3-*
+*.csv
+*.env
+*.zip
+.venv-*/
+.ruff_cache/

@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}<article class="card pad narrow"><h2>Upload a UTF-8 CSV</h2>
+<p>Use the three headers below. Enter an existing team name or leave that field blank. Each registration ID must be unique.</p>
+<pre>registration,name,team
+SH-2001,Aisha Gill,</pre>
+<p class="muted">Up to 5,000 rows and 2 MB. A validation error cancels the entire import.</p>
+<form class="stack" method="post" enctype="multipart/form-data">{% csrf_token %}<input type="file" name="file" accept=".csv" required aria-label="CSV roster"><div class="actions"><button class="btn primary">Import participants</button><a class="btn" href="{% url 'people' %}">Cancel</a></div></form>
+</article>{% endblock %}

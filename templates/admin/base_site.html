@@ -1,0 +1,13 @@
+{% extends "admin/base.html" %}{% load static %}
+{% block title %}{{ title }} · Shasthra 2027{% endblock %}
+{% block dark-mode-vars %}
+<link rel="stylesheet" href="{% static 'owner.css' %}?v=S27p10">
+<link rel="icon" href="{% static 'brand/favicon-32.png' %}">
+{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}">{% include 'mark.html' %}Shasthra 2027 <span class="console-title">Owner console</span></a></div>{% endblock %}
+{% block userlinks %}
+<a href="{% url 'dashboard' %}">Dashboard</a> /
+<a href="{% url 'accounts' %}">Accounts</a> /
+<a href="{% url 'profile' %}">My account</a> /
+<form id="logout-form" method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
+{% endblock %}

@@ -1,0 +1,222 @@
+import uuid
+from pathlib import Path
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator
+from django.db import models
+from django.db.models import F, Q
+from django.utils import timezone
+
+
+class Event(models.Model):
+    name = models.CharField(max_length=90)
+    slug = models.SlugField(unique=True)
+    is_demo = models.BooleanField(default=False, editable=False)
+    active = models.BooleanField(default=True)
+    registration_open = models.BooleanField(default=True)
+    submissions_open = models.BooleanField(default=True)
+    google_client_id = models.CharField(max_length=250, blank=True)
+
+    def __str__(self):
+        return self.name
+
+
+class Membership(models.Model):
+    class Role(models.TextChoices):
+        ADMIN = "admin", "Admin"
+        COORDINATOR = "coordinator", "Coordinator"
+        JUDGE = "judge", "Judge"
+        MENTOR = "mentor", "Mentor"
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    role = models.CharField(max_length=16, choices=Role.choices)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "event"], name="one_role_per_event")]
+
+    def __str__(self):
+        return f"{self.user.get_full_name() or self.user.username} ({self.get_role_display()})"
+
+
+class GoogleIdentity(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="google_identity"
+    )
+    subject = models.CharField(max_length=255, unique=True)
+    email = models.EmailField()
+
+    def __str__(self):
+        return self.email
+
+
+def private_project_path(instance, filename):
+    return f"projects/{instance.event_id}/{uuid.uuid4().hex}{Path(filename).suffix.lower()}"
+
+
+class Team(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE)
+    name = models.CharField(max_length=80)
+    track = models.CharField(max_length=60)
+    project = models.CharField(max_length=120, blank=True)
+    submission = models.URLField(blank=True)
+    login_user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="participant_team",
+        editable=False,
+    )
+
+    class MailStatus(models.TextChoices):
+        NONE = "", "Not emailed"
+        PENDING = "pending", "Sending"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
+        USED = "used", "Activated"
+
+    mail_status = models.CharField(
+        max_length=10, choices=MailStatus.choices, blank=True, default="", editable=False
+    )
+    temporary_until = models.DateTimeField(null=True, blank=True, editable=False)
+
+    @property
+    def password_expired(self):
+        return bool(self.temporary_until and self.temporary_until <= timezone.now())
+
+    summary = models.TextField(max_length=3000, blank=True)
+    project_file = models.FileField(upload_to=private_project_path, blank=True)
+    submitted_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["event", "name"], name="event_team_name")]
+
+    def __str__(self):
+        return self.name
+
+
+class Participant(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE)
+    team = models.ForeignKey(
+        Team, on_delete=models.PROTECT, related_name="members", null=True, blank=True
+    )
+    registration = models.CharField(max_length=32)
+    name = models.CharField(max_length=90)
+    badge_digest = models.CharField(max_length=64, unique=True, null=True, editable=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["event", "registration"], name="event_registration")
+        ]
+        indexes = [models.Index(fields=["event", "name"])]
+
+    def clean(self):
+        if self.team_id and self.team.event_id != self.event_id:
+            raise ValidationError("Choose a team in this event.")
+
+    def __str__(self):
+        return f"{self.registration} · {self.name}"
+
+
+class Checkpoint(models.Model):
+    event = models.OneToOneField(Event, on_delete=models.CASCADE)
+    name = models.CharField(max_length=80, default="Main entrance")
+    opens = models.DateTimeField()
+    closes = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(closes__gt=F("opens")), name="valid_window")
+        ]
+
+    @property
+    def is_open(self):
+        return self.event.active and self.opens <= timezone.now() < self.closes
+
+    def __str__(self):
+        return f"{self.event} · {self.name}"
+
+
+class Attendance(models.Model):
+    participant = models.ForeignKey(Participant, on_delete=models.PROTECT, related_name="visits")
+    checkpoint = models.ForeignKey(Checkpoint, on_delete=models.PROTECT, related_name="visits")
+    operator = models.ForeignKey(Membership, on_delete=models.PROTECT)
+    method = models.CharField(max_length=10, choices=[("qr", "QR scan"), ("manual", "Manual")])
+    reason = models.CharField(max_length=180, blank=True)
+    arrived_at = models.DateTimeField(default=timezone.now)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["checkpoint", "participant"], name="one_arrival"),
+            models.CheckConstraint(
+                condition=Q(method="qr") | (Q(method="manual") & ~Q(reason="")),
+                name="manual_requires_reason",
+            ),
+        ]
+        indexes = [models.Index(fields=["checkpoint", "-arrived_at"])]
+
+
+class Assignment(models.Model):
+    active = models.BooleanField(default=True)
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="assignments")
+    staff = models.ForeignKey(Membership, on_delete=models.PROTECT, related_name="assignments")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["team", "staff"], name="one_assignment")]
+
+    def clean(self):
+        if (
+            self.team_id
+            and self.staff_id
+            and (
+                self.team.event_id != self.staff.event_id
+                or self.staff.role not in ("judge", "mentor")
+            )
+        ):
+            raise ValidationError("Select a judge or mentor from this event.")
+
+    def __str__(self):
+        return f"{self.team} · {self.staff}"
+
+
+CRITERIA = ("innovation", "execution", "impact")
+
+
+class Evaluation(models.Model):
+    assignment = models.OneToOneField(
+        Assignment, on_delete=models.PROTECT, related_name="evaluation"
+    )
+    innovation = models.PositiveSmallIntegerField(validators=[MaxValueValidator(10)])
+    execution = models.PositiveSmallIntegerField(validators=[MaxValueValidator(10)])
+    impact = models.PositiveSmallIntegerField(validators=[MaxValueValidator(10)])
+    feedback = models.CharField(max_length=800, blank=True)
+    version = models.PositiveIntegerField(default=1)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def total(self):
+        return sum(getattr(self, field) for field in CRITERIA)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(innovation__lte=10, execution__lte=10, impact__lte=10),
+                name="score_range",
+            )
+        ]
+
+
+class MentorNote(models.Model):
+    assignment = models.ForeignKey(Assignment, on_delete=models.PROTECT, related_name="notes")
+    body = models.TextField(max_length=1200)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Audit(models.Model):
+    actor = models.ForeignKey(Membership, on_delete=models.PROTECT)
+    action = models.CharField(max_length=80)
+    subject = models.CharField(max_length=180)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)

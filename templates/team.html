@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load ui %}
+{% block actions %}<a class="btn" href="{% url 'teams' %}">{% icon 'arrow-left' 16 %} All teams</a>{% if member.role == "admin" %}<a class="btn" href="{% url 'team_access' item.pk %}">{% icon "lock-keyhole" 15 %} Team access</a><a href="{% url 'edit_team' item.pk %}" class="btn primary">{% icon 'pencil' 15 %} Edit team</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="detail">
+<div class="stack">
+<section class="card pad"><span class="pill">{{ item.track }}</span>
+<h2 class="project">{{ item.project|default:"Awaiting project" }}</h2>
+{% include "project_links.html" %}
+{% if member.role == 'admin' %}<a class="btn" href="{% url 'project' item.pk %}">Edit submission</a>{% endif %}
+<h3>Team members</h3>{% for person in participants %}<div class="person row">{% include "avatar.html" %} {{ person.name }}</div>{% empty %}No members yet.{% endfor %}
+</section>
+{% if member.role == 'judge' %}{% include "notes.html" %}{% endif %}</div>
+<div class="stack">
+{% if member.role == "admin" %}
+<section class="card pad"><h2>Staff assignments</h2>
+{% for a in assignments %}<div class="note"><strong>{{ a.staff }}</strong>{% if not a.active %}<small>Access removed</small>{% endif %}
+{% if a.evaluation.submitted_at %}<small>Final score · {{ a.evaluation.total }}/30</small>{% endif %}
+<div class="actions">{% if a.active %}<form method="post" action="{% url 'assignment_action' a.pk 'remove' %}" data-confirm="Remove access to this team?">{% csrf_token %}<button class="textlink">Remove access</button></form>{% endif %}
+{% if a.evaluation.submitted_at %}<form method="post" action="{% url 'assignment_action' a.pk 'reopen' %}" data-confirm="Move this final score back to draft and remove it from results?">{% csrf_token %}<button class="textlink">Reopen score</button></form>{% endif %}</div>
+</div>{% empty %}<p>No staff assigned yet.</p>{% endfor %}
+{% if available %}<form method="post" class="toolbar inline">{% csrf_token %}<select required aria-label="Staff" name="staff"><option value="">Choose staff</option>{% for s in available %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}</select><button class="btn primary">Assign</button></form>{% endif %}
+</section>
+{% elif member.role == "judge" %}
+<section class="card pad">
+{% if score.submitted_at %}<span class="pill green">{% icon "lock-keyhole" 14 %}Submitted</span><h2 class="project">Final score · {{ score.total }}/30</h2>
+<p>Innovation {{ score.innovation }} · Execution {{ score.execution }} · Impact {{ score.impact }}</p><p>{{ score.feedback }}</p>
+{% elif not item.project %}<h2>Waiting for submission</h2><p>Scoring opens when this team has a project.</p>
+{% else %}<h2>Project evaluation</h2><p class="muted">Score each criterion from 0 to 10. Final submissions are locked.</p>
+<form method="post" class="stack" id="rubric">{% csrf_token %}{{ form.non_field_errors }}{{ form.version }}{{ form.version.errors }}
+{% for f in form.visible_fields %}<div class="{% if f.name != 'feedback' %}criterion{% endif %}">{{ f.label_tag }}{{ f }}{{ f.errors }}</div>{% endfor %}
+<div class="line"><strong>Total</strong><output id="total">0 / 30</output></div>
+<div class="actions"><button class="btn" value="draft" name="mode">Save draft</button><button class="btn primary" value="submit" name="mode">Submit scores</button></div></form>{% endif %}
+</section>
+{% else %}
+<section class="card pad"><h2>Record a mentoring session</h2><p class="muted">Notes are shared with the assigned judges and organisers.</p><form method="post" class="stack">{% csrf_token %}<label>Session notes<textarea name="body" required maxlength="1200" rows="5" placeholder="Progress, blockers and next steps"></textarea></label><div><button class="btn primary">Save note</button></div></form></section>
+{% endif %}
+{% if member.role != 'judge' %}{% include 'notes.html' %}{% endif %}
+</div></div>
+{% endblock %}

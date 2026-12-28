@@ -1,0 +1,25 @@
+{% extends "admin/base_site.html" %}{% load ui log %}
+{% block coltype %}colM{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content %}
+<p class="owner-help">Use <a href="{% url 'accounts' %}">Accounts &amp; roles</a> for staff access and team login emails. Open a section below to manage individual records.</p>
+<div class="owner-groups">
+  {% for name,models in app_list|console_groups %}
+    <section><h2>{{ name }}</h2>
+      {% for model in models %}<div>
+        {% if model.admin_url %}<a href="{{ model.admin_url }}">{{ model.name }}</a>{% else %}<span>{{ model.name }}</span>{% endif %}
+        {% if model.add_url %}<a class="owner-add" href="{{ model.add_url }}" aria-label="Add {{ model.name }}">+ Add</a>{% endif %}
+      </div>{% endfor %}
+    </section>
+  {% empty %}<p>You don’t have permission to manage any records.</p>{% endfor %}
+</div>
+{% get_admin_log 5 as actions for_user user %}
+<section class="owner-history"><h2>Your recent changes</h2>
+  {% for entry in actions %}
+  <div><time>{{ entry.action_time|date:"d M · H:i" }}</time>
+  <span>{% if entry.is_addition %}Added{% elif entry.is_deletion %}Deleted{% else %}Updated{% endif %} {{ entry.content_type.name }}</span>
+  {% if entry.get_admin_url and not entry.is_deletion %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% else %}<span>{{ entry.object_repr }}</span>{% endif %}</div>
+  {% empty %}<p>Changes you make in this console will appear here.</p>{% endfor %}
+</section>
+{% endblock %}

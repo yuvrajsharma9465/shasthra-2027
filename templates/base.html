@@ -1,0 +1,93 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ title|default:"Welcome" }} · Shasthra 2027</title>
+  <link rel="icon" type="image/png" sizes="16x16" href="{% static 'brand/favicon-16.png' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'brand/favicon-32.png' %}">
+  <link rel="icon" type="image/png" sizes="64x64" href="{% static 'brand/favicon-64.png' %}">
+  <meta name="theme-color" content="#482f65">
+  <link rel="stylesheet" href="{% static 'app.css' %}?v=S27p10">
+  <script src="{% static 'app.js' %}?v=S27p10" defer></script>
+  {% if nav == "home" %}
+  <link rel="stylesheet" href="{% static 'overview.css' %}?v=S27p10">
+  <script src="{% static 'overview.js' %}?v=S27p10" defer></script>
+  {% endif %}
+  <link rel="stylesheet" href="{% static 'portal.css' %}?v=S27p10">
+  {% if member or my_team %}<link rel="stylesheet" href="{% static 'interior.css' %}?v=S27p10">{% endif %}
+  <script src="{% static 'portal.js' %}?v=S27p10" defer></script>
+  {% if nav == "roll_call" %}<link rel="stylesheet" href="{% static 'roll_call.css' %}?v=S27m1">{% endif %}
+  <link rel="stylesheet" href="{% static 'night.css' %}?v=S27p10">
+</head>
+<body class="{% if member or my_team %}inside{% else %}outside{% endif %}">
+{% if member or my_team %}
+<div class="shell" data-role="{{ member.role|default:'participant' }}">
+  <aside id="sidebar">
+    <div class="side-top">{% include "brand.html" %}<button type="button" class="mobile plain" id="close" aria-label="Close navigation">{% icon "x" %}</button></div>
+    <nav aria-label="Main">
+      <p class="smallcaps">{% if member.role == "admin" %}Event{% else %}Workspace{% endif %}</p>
+      {% if my_team %}
+      <a href="{% url 'team_space' %}" {% if nav == 'workspace' %}aria-current="page"{% endif %}>{% icon 'layout-dashboard' %}My team</a>
+      <a href="{% url 'team_space' %}#project" {% if nav == 'submission' %}aria-current="page"{% endif %}>{% icon 'folder-kanban' %}My project</a>
+      {% else %}
+      {% if member.role == "coordinator" %}<a href="{% url 'roll_call' %}" {% if nav == "roll_call" %}aria-current="page"{% endif %}>{% icon "user-round-check" %}Manual attendance</a>{% endif %}
+      <a href="{% url 'dashboard' %}" {% if nav == "home" %}aria-current="page"{% endif %}>{% icon "layout-dashboard" %}Overview</a>
+      {% if member.role == "admin" or member.role == "coordinator" %}
+      <a href="{% url 'people' %}" {% if nav == "people" %}aria-current="page"{% endif %}>{% icon "users" %}Participants</a>
+      {% endif %}
+      {% if member.role != "coordinator" %}
+      <a href="{% url 'teams' %}" {% if nav == "teams" %}aria-current="page"{% endif %}>{% icon "layers-3" %}{% if member.role == "admin" %}Teams{% else %}My teams{% endif %}</a>
+      {% endif %}
+      {% if member.role == "admin" or member.role == "coordinator" %}
+      <a href="{% url 'attendance' %}" {% if nav == "attendance" %}aria-current="page"{% endif %}>{% icon "clipboard-check" %}Attendance</a>
+      {% endif %}
+      {% if member.role == "admin" %}
+      <a href="{% url 'rankings' %}" {% if nav == "results" %}aria-current="page"{% endif %}>{% icon "trophy" %}Results</a>
+      <p class="smallcaps admin-section">Administration</p>
+      <a href="{% url 'accounts' %}" {% if nav == 'accounts' %}aria-current="page"{% endif %}>{% icon 'shield-check' %}Accounts & roles</a>
+      <a href="{% url 'settings' %}" {% if nav == 'settings' %}aria-current="page"{% endif %}>{% icon 'panels-top-left' %}Event settings</a>
+      <a href="{% url 'audit' %}" {% if nav == "audit" %}aria-current="page"{% endif %}>{% icon "file-clock" %}Activity log</a>
+      {% elif member.role == "coordinator" %}
+      <a href="{% url 'scanner' %}" {% if nav == "scan" %}aria-current="page"{% endif %}>{% icon "scan-line" %}Scan QR badge</a>
+      {% endif %}
+      {% endif %}
+      <p class="smallcaps account-label">Account</p>
+      <a href="{% url 'profile' %}" {% if nav == 'profile' %}aria-current="page"{% endif %}>{% icon 'user-round' %}My account</a>
+      {% if user.is_superuser and member.role == 'admin' %}<a href="{% url 'admin:index' %}">{% icon 'lock-keyhole' %}Owner console {% icon 'arrow-up-right' 14 %}</a>{% endif %}
+    </nav>
+    <div class="side-bottom">
+    {% if demo %}<div class="local-label"><i></i> Local demo</div>{% endif %}
+    <div class="identity"><span class="avatar">{% if my_team %}{{ my_team.name|initials }}{% else %}{{ user.get_full_name|default:user.username|initials }}{% endif %}</span><div class="grow"><strong>{% if my_team %}{{ my_team.name }}{% else %}{{ user.get_full_name|default:user.username }}{% endif %}</strong><small>{{ member.get_role_display|default:"Participant" }}</small></div>
+    <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button aria-label="Sign out" title="Sign out" class="plain">{% icon "log-out" %}</button></form></div>
+    </div>
+  </aside>
+  <div id="scrim"></div>
+  <main class="main">
+    <header><div class="row"><button type="button" class="mobile plain" id="open" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">{% icon "menu" 22 %}</button><a class="mobile compact-brand" href="{% url 'dashboard' %}" aria-label="Shasthra 2027 overview">{% include "mark.html" %}</a><strong class="workspace-role">{{ member.get_role_display|default:"Participant" }}</strong>
+      {% if nav == "home" %}<span class="top-divider"></span>
+      <form role="search" id="quick-search" action="{% if member.role == 'admin' or member.role == 'coordinator' %}{% url 'people' %}{% else %}{% url 'teams' %}{% endif %}" method="get">
+        <label for="quick-query">{% icon "search" 17 %}</label>
+        <input id="quick-query" type="search" name="q" autocomplete="off" maxlength="100" placeholder="{% if member.role == 'judge' or member.role == 'mentor' %}Find a team or project{% else %}Find a participant, ID or team{% endif %}" aria-label="Search workspace" {% if member.role == 'judge' or member.role == 'mentor' %}aria-controls="work-list"{% else %}aria-controls="quick-list"{% endif %}>
+        <kbd>Ctrl K</kbd>
+        {% if member.role == 'admin' or member.role == 'coordinator' %}<div id="quick-list" aria-label="Matching participants" hidden></div><span id="search-status" class="sr" role="status"></span>{% endif %}
+      </form>{% endif %}</div>
+      <div class="row"><span class="sub today">{% icon "calendar-days" 16 %} {% now "D, j M Y" %}</span><span class="pill {% if gate.is_open %}green{% endif %}"><i></i>{% if gate.is_open %}Check-in open{% else %}Check-in closed{% endif %}</span></div>
+    </header>
+    <div class="content">
+      {% if messages %}{% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
+      <div class="heading {% if nav == 'home' or nav == 'workspace' %}hero-head{% endif %}">
+        {% if nav == 'home' and member.role == 'admin' %}<canvas id="globe" aria-hidden="true"></canvas>
+        {% elif nav == 'home' or nav == 'workspace' %}<canvas class="waves" aria-hidden="true"></canvas>{% endif %}
+        <div class="heading-text">
+        {% if nav == 'home' %}<p class="overline">{% if member.role == "admin" %}{{ member.event.name }}{% else %}{{ member.get_role_display }} workspace{% endif %}</p>
+        <h1>{% if member.role == 'admin' %}Event overview{% elif member.role == 'coordinator' %}Check-in overview{% elif member.role == 'judge' %}Judging desk{% else %}Mentor dashboard{% endif %}</h1>
+        {% if member.role == "admin" %}<a class="event-stages" href="{% url 'settings' %}" title="Change event settings"><span class="{% if member.event.registration_open %}on{% endif %}">Registration {% if member.event.registration_open %}open{% else %}closed{% endif %}</span><span class="{% if member.event.submissions_open %}on{% endif %}">Submissions {% if member.event.submissions_open %}open{% else %}closed{% endif %}</span></a>{% endif %}
+        {% elif nav == 'workspace' %}<p class="overline">Participant workspace</p><h1>{{ title }}</h1>
+        {% else %}<h1>{{ title }}</h1>{% endif %}</div><div class="actions">{% block actions %}{% endblock %}</div></div>
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% else %}{% block auth %}{% endblock %}{% endif %}
+{% block extra %}{% endblock %}
+</body></html>

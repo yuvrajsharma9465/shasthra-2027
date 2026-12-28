@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}<article class="card pad narrow">
+{% if person %}<h2>{{ person.name }} · {{ person.registration }}</h2><p>{{ gate.name }} · {{ person.team|default:"Unassigned" }}</p>
+<p class="muted">Leave arrival time blank to check in now. For a paper entry, include the original arrival time and a note.</p>{% endif %}
+<form method="post" class="stack">{% csrf_token %}{{ form.as_p }}<div class="actions"><button class="btn primary">{{ action }}</button><a class="btn" href="{% url nav %}">Cancel</a></div></form>
+</article>{% endblock %}

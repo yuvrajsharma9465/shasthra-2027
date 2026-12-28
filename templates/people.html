@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% load ui %}
+{% block actions %}
+{% if member.role == "admin" %}<a class="btn" href="{% url 'upload' %}">{% icon "upload" 16 %} Import CSV</a><a class="btn primary" href="{% url 'add_person' %}">{% icon "plus" 16 %} Add participant</a>
+{% else %}<a class="btn" href="{% url 'export' 'paper' %}">{% icon "download" 16 %} Paper roster</a><a class="btn" href="{% url 'scanner' %}">{% icon "scan-line" %} Scan QR</a><a class="btn primary" href="{% url 'roll_call' %}">{% icon 'user-round-check' 17 %} Manual attendance</a>{% endif %}
+{% endblock %}
+{% block content %}
+<article class="card">
+<form class="toolbar" method="get"><label class="search">{% icon "search" %}<input type="search" aria-label="Find participant" name="q" value="{{ q }}" placeholder="Search name, ID or team"></label>
+<select name="status" aria-label="Attendance status"><option value="">All statuses</option><option value="present" {% if status == "present" %}selected{% endif %}>Checked in</option><option value="waiting" {% if status == "waiting" %}selected{% endif %}>Awaiting arrival</option></select>
+<button class="btn">Search</button>{% if status or q %}<a class="textlink" href="{% url 'people' %}">Clear</a>{% endif %}</form>
+<div class="scroll"><table><thead><tr><th>Participant</th><th>Registration</th><th>Team</th><th>Attendance</th><th>Action</th></tr></thead>
+<tbody>{% for person in rows %}
+<tr><td><div class="row">{% include "avatar.html" %}<strong>{{ person.name }}</strong></div></td><td>{{ person.registration }}</td><td>{{ person.team|default:"Unassigned" }}</td>
+<td>{% if person.present %}<span class="pill green"><i></i> Checked in</span>{% else %}<span class="pill"><i></i> Waiting</span>{% endif %}</td>
+<td>{% if member.role == "admin" %}<div class="row"><a class="textlink" href="{% url 'edit_person' person.pk %}">Edit</a><a class="textlink" href="{% url 'badge' person.pk %}">{% icon "qr-code" 16 %} Badge</a></div>{% elif not person.present %}<a class="textlink" href="{% url 'manual' person.pk %}">Check in {% icon "arrow-right" 15 %}</a>{% else %}Complete{% endif %}</td></tr>
+{% empty %}<tr><td class="empty" colspan="5">No matching participants.</td></tr>{% endfor %}</tbody></table></div>{% include 'pager.html' %}</article>
+{% endblock %}

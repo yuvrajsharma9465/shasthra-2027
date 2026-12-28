@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load ui %}
+{% block content %}<div class="detail">
+<section class="card pad"><span class="tile t1">{% icon "shield-check" %}</span>
+<h2 class="project">{{ my_team.name|default:user.username }}</h2>
+<p>{{ member.get_role_display|default:"Participant" }} · {{ user.email|default:"No contact email" }}</p>
+<h3>Google sign-in</h3>
+{% if user.google_identity %}<p>Connected to {{ user.google_identity.email }}</p><form method="post" class="stack">{% csrf_token %}<button class="btn" name="action" value="unlink">Disconnect Google</button></form>
+{% else %}<p>Link Google once to use it on your next sign-in.</p>{% include 'google.html' %}{% endif %}
+</section>
+{% if form %}<section class="card pad"><h2>Change password</h2><form class="stack" method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary">Change password</button></form></section>
+{% else %}<section class="card pad"><h2>Team access</h2><p>Your private Team ID is your password. Ask the organiser for a new ID if it is lost or shared by mistake.</p></section>{% endif %}
+</div>{% endblock %}

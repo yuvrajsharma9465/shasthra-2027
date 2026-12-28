@@ -1,0 +1,6 @@
+{% load ui %}
+{% if item.summary %}<p class="project-copy">{{ item.summary|linebreaksbr }}</p>{% endif %}
+<div class="actions resource-links">
+{% if item.submission %}<a class="textlink" href="{{ item.submission }}" target="_blank" rel="noopener noreferrer">Open project {% icon 'arrow-up-right' 16 %}</a>{% endif %}
+{% if item.project_file %}<a class="textlink" href="{% url 'project_file' item.pk %}">{% icon 'download' 16 %} Download file</a>{% endif %}
+</div>

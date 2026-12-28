@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% load ui %}
+{% block actions %}<a class="btn primary" href="{% url 'export' 'results' %}">{% icon 'download' 16 %} Export CSV</a>{% endblock %}
+{% block content %}<article class="card"><div class="panel-head"><h2>Team rankings</h2><span class="sub">Average of final scores</span></div><div class="scroll"><table><thead><tr><th>Rank</th><th>Team</th><th>Track</th><th>Reviews</th><th>Score / 30</th></tr></thead>
+<tbody>{% for r in rows %}<tr><td>{{ rows.start_index|add:forloop.counter0 }}</td><td><a class="textlink" href="{% url 'team' r.assignment__team_id %}">{{ r.name }}</a></td><td>{{ r.track }}</td><td>{{ r.reviews }}</td><td><strong>{{ r.score|floatformat:2 }}</strong></td></tr>{% empty %}<tr><td colspan="5">No final scores yet.</td></tr>{% endfor %}</tbody></table></div>{% include 'pager.html' %}</article>{% endblock %}

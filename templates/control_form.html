@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% load ui %}
+{% block content %}
+<div class="control-layout"><section class="card narrow pad">
+{% if target_team %}<h2>{{ target_team.name }}</h2><p>Use this team name as the username. A new ID replaces the previous password and disconnects Google.</p>
+{% elif gate_form %}<h2>Registration &amp; submissions</h2><p>Control access for the whole event. You can reopen either stage later.</p>
+{% elif item %}<h2>{{ item.user.username }}</h2><p>Changing roles removes current team assignments. Resetting someone’s password disconnects their Google login.</p>
+{% else %}<h2>New staff member</h2><p>Share the username and password privately. Staff can change their password in My account.</p>{% endif %}
+<form method="post" class="stack admin-fields">{% csrf_token %}{{ form.as_p }}
+{% if gate_form %}<h2>Attendance window</h2>{{ gate_form.as_p }}{% endif %}
+<div class="actions"><button class="btn primary">{{ action }}</button><a class="btn" href="{% if gate_form %}{% url 'dashboard' %}{% else %}{% url 'accounts' %}{% endif %}">Cancel</a></div></form>
+</section>
+{% if gate_form or target_team %}<section class="card pad email-settings" id="email">
+<h2>Team login emails</h2>
+{% if email_enabled %}<p class="pill green">SMTP configured</p><p>New registrations receive their team name and a temporary password. The password expires in 24 hours.</p>
+{% if target_team %}<p>Select “Email a new temporary password” and save access to replace the current password and send a fresh one.</p>{% endif %}
+{% elif demo %}<p class="pill">Demo mode</p><p>Demo registrations show a private Team ID on screen. Use the event launcher with email enabled for real teams.</p>
+{% else %}<p class="pill amber">Email off</p><p>Use Start-Event-Email.cmd or configure SMTP on the server. Until then, the registration screen shows the private Team ID once.</p>{% endif %}
+<a href="{% url 'accounts' %}?role=participant" class="textlink">View team logins {% icon 'arrow-right' 15 %}</a></section>{% endif %}
+</div>{% endblock %}

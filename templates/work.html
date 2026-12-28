@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load ui %}
+{% block actions %}<a class="btn primary" href="{% url 'teams' %}">My teams {% icon "arrow-right" %}</a>{% endblock %}
+{% block content %}
+<div class="metrics" role="group" aria-label="Filter assigned teams">
+ <button type="button" class="card metric" data-work="all" aria-pressed="true"><span class="row"><span class="tile t1">{% icon "layers-3" %}</span>Assigned teams</span><b>{{ n }}</b></button>
+ <button type="button" class="card metric" data-work="done" aria-pressed="false"><span class="row"><span class="tile t2">{% icon "circle-check" %}</span>{% if member.role == "judge" %}Submitted{% else %}Teams mentored{% endif %}</span><b>{{ done }}</b></button>
+ <button type="button" class="card metric" data-work="pending" aria-pressed="false"><span class="row"><span class="tile t3">{% icon "clock-3" %}</span>Remaining</span><b>{{ pending }}</b></button>
+ {% if member.role == "judge" %}
+ <button type="button" class="card metric" data-work="draft" aria-pressed="false"><span class="row"><span class="tile t4">{% icon "notebook-pen" %}</span>Drafts</span><b>{{ other }}</b></button>
+ {% else %}
+ <button type="button" class="card metric" data-work="notes" aria-pressed="false" title="Show teams with the most notes first"><span class="row"><span class="tile t4">{% icon "notebook-pen" %}</span>Session notes</span><b>{{ other }}</b></button>
+ {% endif %}
+</div>
+<article class="card">
+ <div class="panel-head"><h2>{% if member.role == "judge" %}Project evaluations{% else %}Mentoring sessions{% endif %}</h2><span class="sub"><span id="work-summary" role="status"></span>{{ percent }}% complete</span></div>
+ <div class="track"><div style="width:{{ percent }}%"></div></div>
+ <div class="scroll"><table><thead><tr><th>Team</th><th>Project</th><th>Track</th><th>Progress</th><th>Action</th></tr></thead><tbody id="work-list">
+ {% for job in rows %}
+ <tr data-job="{% if member.role == 'judge' %}{% if job.evaluation.submitted_at %}done{% elif job.evaluation %}draft{% else %}pending{% endif %}{% elif job.note_count %}done{% else %}pending{% endif %}" data-notes="{{ job.note_count }}"><td><a href="{% url 'team' job.team.pk %}"><strong>{{ job.team }}</strong></a></td><td>{{ job.team.project|default:"Pending" }}</td><td>{{ job.team.track }}</td>
+ <td>{% if member.role == "judge" %}{% if job.evaluation.submitted_at %}<span class="pill green">Submitted · {{ job.evaluation.total }}/30</span>{% elif job.evaluation %}<span class="pill amber">Draft</span>{% else %}Pending{% endif %}{% else %}<span class="pill {% if job.note_count %}green{% endif %}">{{ job.note_count }} note{{ job.note_count|pluralize }}</span>{% endif %}</td>
+ <td><a class="textlink" href="{% url 'team' job.team.pk %}">{% if member.role == "mentor" %}Notes{% elif job.evaluation.submitted_at %}View{% else %}Evaluate{% endif %} {% icon 'arrow-right' 14 %}</a></td></tr>
+ {% endfor %}
+ <tr id="work-empty" {% if rows %}hidden{% endif %}><td colspan="5" class="empty">No teams assigned yet.</td></tr>
+ </tbody></table></div>
+</article>
+{% endblock %}

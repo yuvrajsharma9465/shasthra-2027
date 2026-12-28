@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% load ui %}
+{% block actions %}<span class="pill {% if graded or not gate.event.submissions_open %}amber{% else %}green{% endif %}"><i></i>{% if graded %}Evaluation complete{% elif gate.event.submissions_open %}Submissions open{% else %}Submissions closed{% endif %}</span>{% endblock %}
+{% block content %}<div class="detail team-layout">
+  <section class="card pad" id="project">
+    <div class="line"><span class="tile t1">{% icon 'folder-kanban' 23 %}</span><span class="pill {% if item.project %}green{% endif %}">{% if item.project %}Submitted{% else %}Awaiting submission{% endif %}</span></div>
+    <h2 class="project">{{ item.project|default:"Submit your project" }}</h2>
+    <p class="muted">{{ item.track }}{% if item.submitted_at %} · Updated {{ item.submitted_at|date:"j M, H:i" }} IST{% endif %}</p>
+    {% include "project_links.html" %}
+    {% if not item.project %}<p>Share what your team built. Include a repository, demo link or file for your mentor and judge.</p>{% endif %}
+    {% if graded %}<p>Scoring has started. Contact the organiser to request a correction.</p>
+    {% elif gate.event.submissions_open %}<a class="btn primary submission-button" href="{% url 'project' item.pk %}">{% icon 'upload' 17 %}{% if item.project %}Update project{% else %}Submit project{% endif %}</a>
+    {% else %}<p>Submissions are currently closed.</p>{% endif %}
+  </section>
+  <div class="stack">
+    <section class="card pad"><h2>Team members</h2>{% for person in participants %}<div class="person row">{% include 'avatar.html' %}<div><strong>{{ person.name }}</strong><small>{{ person.registration }}</small></div></div>{% endfor %}</section>
+    <section class="card pad"><h2>Mentors</h2>{% for task in mentors %}<p>{{ task.staff.user.get_full_name|default:task.staff.user.username }}</p>{% empty %}<p>No mentor assigned yet.</p>{% endfor %}</section>
+  </div>
+</div>{% endblock %}

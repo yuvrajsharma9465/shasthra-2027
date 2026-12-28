@@ -1,0 +1,1 @@
+<section class="card pad"><h2>Mentor reviews</h2>{% for n in notes %}<div class="note"><small>{{ n.assignment.staff.user.get_full_name|default:n.assignment.staff.user.username }} · {{ n.created_at|date:"j M, H:i" }} IST</small>{{ n.body|linebreaksbr }}</div>{% empty %}<p class="muted">No reviews yet.</p>{% endfor %}</section>

@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% load ui static %}
+{% block actions %}
+<a class="btn" href="{% url 'export' 'paper' %}">{% icon "download" 16 %} Paper roster</a>
+<a class="btn" href="{% url 'scanner' %}">{% icon "scan-line" 17 %} Scan QR</a>
+{% endblock %}
+{% block content %}
+<noscript><div class="notice">Enable JavaScript for team selection or <a href="{% url 'people' %}">check in individual participants</a>.</div></noscript>
+{{ attendees|json_script:"attendance-list" }}
+<form id="roll-call" method="post" action="{% url 'roll_call' %}" data-limit="{{ batch_limit }}" data-open="{{ gate.is_open|yesno:'1,0' }}">
+  {% csrf_token %}<input type="hidden" name="checkpoint" value="{{ gate.pk }}">
+  <section class="card desk-summary" aria-label="Event attendance">
+    <div class="desk-total"><span class="tile t2">{% icon "user-round-check" 23 %}</span>
+      <div><strong id="event-count"></strong><small>Checked in · {{ gate.name }}</small></div>
+    </div>
+    <div class="desk-progress"><div class="row"><span id="pending-count"></span><b id="desk-percent"></b></div>
+      <progress id="desk-progress" aria-label="Attendance progress" value="0" max="100"></progress>
+    </div>
+    <button type="button" class="btn" id="desk-refresh" title="Refresh attendance">{% icon "refresh-cw" 15 %}<span id="desk-updated">Refresh</span></button>
+  </section>
+  <div class="desk-layout">
+    <section class="card team-picker" aria-label="Choose a team">
+      <div class="picker-head">
+        <div class="line"><h2>Teams</h2><span id="group-count" class="sub"></span></div>
+        <label class="search">{% icon 'search' 17 %}<input type="search" id="team-search" aria-label="Search team, name or registration ID" placeholder="Search team, name or ID" autocomplete="off"></label>
+        <div class="desk-tabs" role="group" aria-label="Team filters">
+          <button type="button" data-show="all" aria-pressed="true">All</button>
+          <button type="button" data-show="waiting" aria-pressed="false">Waiting</button>
+          <button type="button" data-show="done" aria-pressed="false">Complete</button>
+        </div>
+      </div>
+      <div id="groups" aria-label="Matching teams"></div>
+    </section>
+    <section class="card roll-panel" aria-label="Mark members present">
+      <div class="roll-heading">
+        <div class="grow"><p class="overline" id="mode-label">Team roster</p><h2 id="current-team"></h2>
+          <small id="team-count"></small></div>
+        <button type="button" class="btn" id="select-team">Select all waiting</button>
+      </div>
+      <div id="team-roster"></div>
+      <div role="status" id="desk-status" hidden></div>
+      <div class="roll-footer">
+        <div class="grow">
+          <button type="button" class="textlink" id="review-selection">Review selection</button>
+          <small id="selected-count" aria-live="polite"></small>
+        </div>
+        <button type="button" id="clear-selection" class="btn">Clear</button>
+        <button type="submit" class="btn primary" id="save-attendance" disabled>{% icon "check" 18 %}<span>Mark present</span></button>
+      </div>
+    </section>
+  </div>
+  <p class="desk-help">Select only people you can verify. Choices stay selected across teams until you save. For a paper entry with an earlier time, use <a href="{% url 'people' %}?status=waiting" class="textlink">individual check-in</a>.</p>
+</form>
+{% endblock %}
+{% block extra %}<script src="{% static 'roll_call.js' %}?v=S27m1" defer></script>{% endblock %}

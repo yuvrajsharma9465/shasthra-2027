@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% load ui %}
+{% block actions %}{% if scope == 'participant' %}<a class="btn primary" href="{% url 'add_team' %}">{% icon 'users' 16 %} Add team</a>{% else %}<a href="{% url 'new_account' %}" class="btn primary">{% icon 'plus' 16 %} Create staff account</a>{% endif %}{% endblock %}
+{% block content %}
+<article class="card account-table">
+<div class="panel-head"><div class="seg"><a href="{% url 'accounts' %}" {% if scope != 'participant' %}aria-current="page"{% endif %}>Staff</a><a href="?role=participant" {% if scope == 'participant' %}aria-current="page"{% endif %}>Participant teams</a></div>
+{% if scope == 'participant' %}<a class="textlink" href="{% url 'settings' %}#email">Email {% if email_enabled %}configured{% else %}off{% endif %} {% icon 'arrow-right' 14 %}</a>{% else %}<span class="sub">{% icon 'lock-keyhole' 14 %} Passwords can only be reset</span>{% endif %}</div>
+<form method="get" class="toolbar">
+<label class="search">{% icon 'search' %}<input type="search" name="q" placeholder="Search name or email" aria-label="Find account" value="{{ q }}"></label>
+{% if scope == 'participant' %}<input type="hidden" name="role" value="participant"><select name="delivery" aria-label="Email status"><option value="">All teams</option><option value="attention" {% if delivery == 'attention' %}selected{% endif %}>Failed or expired</option></select>{% else %}<select name="role" aria-label="Role"><option value="">All roles</option>{% for value,label in roles %}<option value="{{ value }}" {% if scope == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% endif %}
+<button class="btn">Search</button></form>
+<div class="scroll"><table>
+<thead><tr><th>{% if scope == 'participant' %}Team name{% else %}Username{% endif %}</th><th>{% if scope == 'participant' %}Login email{% else %}Role{% endif %}</th><th>Contact</th><th>Access</th><th>Google</th><th>Action</th></tr></thead>
+<tbody>{% for a in rows %}<tr>
+{% if scope == 'participant' %}<td><a href="{% url 'team' a.pk %}"><strong>{{ a.name }}</strong><small>{{ a.track }}</small></a></td><td>{% if a.password_expired %}<span class="pill amber">Expired</span>{% elif a.mail_status == 'failed' %}<span class="pill amber">Failed</span>{% elif a.mail_status %}{{ a.get_mail_status_display }}{% else %}—{% endif %}</td>
+<td>{{ a.login_user.email|default:"—" }}</td><td>{% if not a.login_user %}<span class="pill amber">ID needed</span>{% elif a.login_user.is_active and not a.login_user.has_usable_password %}<span class="pill amber">ID needed</span>{% elif a.login_user.is_active and a.temporary_until %}<span class="pill amber">Pending</span>{% elif a.login_user.is_active %}<span class="pill green">Active</span>{% else %}Disabled{% endif %}</td>
+<td>{% if a.login_user.google_identity %}Linked{% else %}—{% endif %}</td><td><a class="textlink" href="{% url 'team_access' a.pk %}">{% if a.login_user %}Manage access{% else %}Issue Team ID{% endif %}</a></td>
+{% else %}<td><strong>{{ a.user.username }}</strong><small>{{ a.user.get_full_name }}</small></td><td><span class="pill">{{ a.get_role_display }}</span></td><td>{{ a.user.email|default:"—" }}</td>
+<td>{% if not a.user.is_active %}Disabled{% elif a.user.has_usable_password %}<span class="pill green">Active</span>{% else %}<span class="pill amber">Set password</span>{% endif %}</td>
+<td>{% if a.user.google_identity %}Linked{% else %}—{% endif %}</td><td>{% if a.user.is_superuser and a.user != user %}Owner{% else %}<a class="textlink" href="{% url 'account' a.pk %}">Edit account {% icon 'arrow-right' 14 %}</a>{% endif %}</td>{% endif %}
+</tr>{% empty %}<tr><td class="empty" colspan="6">No matching accounts.</td></tr>{% endfor %}</tbody></table></div>
+{% include "pager.html" %}</article>
+{% endblock %}

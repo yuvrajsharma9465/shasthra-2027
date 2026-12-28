@@ -1,0 +1,9 @@
+{% load ui %}
+<section class="card pad receipt narrow">
+  <span class="tile t2">{% icon 'circle-check' 24 %}</span>
+  <h2>{{ title }}</h2><p>Save these details now. This private Team ID is shown only once and works as the password.</p>
+  <div class="credential"><small>Team name</small><strong>{{ issued_team.name }}</strong></div>
+  <div class="credential"><small>Private Team ID</small><code id="secret">{{ secret }}</code><button class="btn" type="button" data-copy>Copy ID</button></div>
+  <p class="muted">Share it privately with the team. If it’s lost, an admin can issue a new ID.</p>
+  <a class="btn primary" href="{% if member %}{% url 'team' issued_team.id %}{% else %}{% url 'team_space' %}{% endif %}">Open team {% icon 'arrow-right' %}</a>
+</section>
