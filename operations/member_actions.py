@@ -179,6 +179,7 @@ def change(request, kind, pk, action):
             item.access_version = uuid.uuid4()
             fields.append("access_version")
             if not restore:
+                item.room_duties.filter(room__event_id=actor.event_id).delete()
                 Assignment.objects.filter(staff=item, team__event=actor.event, active=True).update(
                     active=False
                 )

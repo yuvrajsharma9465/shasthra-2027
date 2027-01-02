@@ -5,6 +5,7 @@ from django.urls import path
 from operations import controls as c
 from operations import member_actions as ma
 from operations import portals as p
+from operations import rooms
 from operations import views as v
 from operations.hosting import health
 from operations.live import status as live_status
@@ -41,6 +42,9 @@ urlpatterns = [
     path("participants/<int:pk>/check-in/", v.manual, name="manual"),
     path("attendance/manual/", v.roll_call, name="roll_call"),
     path("attendance/", v.attendance, name="attendance"),
+    path("rooms/", rooms.directory, name="rooms"),
+    path("rooms/add/", rooms.create, name="room_create"),
+    path("rooms/<int:pk>/", rooms.edit, name="room_edit"),
     path("teams/", v.teams, name="teams"),
     path("teams/<int:pk>/delete/", delete_team, name="delete_team"),
     path("teams/add/", v.edit_record, {"kind": "team"}, name="add_team"),

@@ -21,7 +21,7 @@
     <section class="card team-picker" aria-label="Choose a team">
       <div class="picker-head">
         <div class="line"><h2>Teams</h2><span id="group-count" class="sub"></span></div>
-        <label class="search">{% icon 'search' 17 %}<input type="search" id="team-search" aria-label="Search team, name or registration ID" placeholder="Search team, name or ID" autocomplete="off"></label>
+        <label class="search">{% icon 'search' 17 %}<input type="search" id="team-search" aria-label="Search room, team, name or registration ID" placeholder="Search room, team, name or ID" autocomplete="off"></label>
         <div class="desk-tabs" role="group" aria-label="Team filters">
           <button type="button" data-show="all" aria-pressed="true">All</button>
           <button type="button" data-show="waiting" aria-pressed="false">Waiting</button>
@@ -51,4 +51,4 @@
   <p class="desk-help">Select only people you can verify. Choices stay selected across teams until you save. For a paper entry with an earlier time, use <a href="{% url 'people' %}?status=waiting" class="textlink">individual check-in</a>.</p>
 </form>
 {% endblock %}
-{% block extra %}<script src="{% static 'roll_call.js' %}?v=S27m2" defer></script>{% endblock %}
+{% block extra %}<script src="{% static 'roll_call.js' %}?v=rooms1" defer></script>{% endblock %}

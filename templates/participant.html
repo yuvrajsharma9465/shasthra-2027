@@ -1,6 +1,8 @@
 {% extends 'base.html' %}{% load ui %}
 {% block actions %}<span class="pill {% if graded or not gate.event.submissions_open %}amber{% else %}green{% endif %}"><i></i>{% if graded %}Evaluation complete{% elif gate.event.submissions_open %}Submissions open{% else %}Submissions closed{% endif %}</span>{% endblock %}
-{% block content %}<div class="detail team-layout">
+{% block content %}
+<div class="room-banner"><span class="room-marker">{% icon 'panels-top-left' 22 %}</span><span class="grow"><small>Your room</small><strong>{{ seat.name|default:"Awaiting room assignment" }}</strong>{% if seat.location %} · {{ seat.location }}{% endif %}</span></div>
+<div class="detail team-layout">
   <section class="card pad" id="project">
     <div class="line"><span class="tile t1">{% icon 'folder-kanban' 23 %}</span><span class="pill {% if item.project %}green{% endif %}">{% if item.project %}Submitted{% else %}Awaiting submission{% endif %}</span></div>
     <h2 class="project">{{ item.project|default:"Submit your project" }}</h2>

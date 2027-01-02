@@ -19,10 +19,11 @@
   {% if nav == "roll_call" %}<link rel="stylesheet" href="{% static 'roll_call.css' %}?v=S27m1">{% endif %}
   <link rel="stylesheet" href="{% static 'night.css' %}?v=orbit2">
   <link rel="stylesheet" href="{% static 'console.css' %}?v=orbit2">
+  {% if member or my_team %}<link rel="stylesheet" href="{% static 'rooms.css' %}?v=rooms1">{% endif %}
 </head>
 <body class="{% if member or my_team %}inside{% else %}outside{% endif %}">
 {% if member or my_team %}
-<div class="shell" data-live-url="{% url 'live_status' %}" data-live-auto="{% if nav == 'home' or nav == 'workspace' or request.resolver_match.url_name == 'people' or request.resolver_match.url_name == 'teams' or nav == 'attendance' or nav == 'results' or nav == 'audit' or request.resolver_match.url_name == 'accounts' %}yes{% else %}no{% endif %}" data-role="{{ member.role|default:'participant' }}">
+<div class="shell" data-live-url="{% url 'live_status' %}" data-live-auto="{% if nav == 'home' or nav == 'workspace' or request.resolver_match.url_name == 'people' or request.resolver_match.url_name == 'teams' or nav == 'room_list' or nav == 'attendance' or nav == 'results' or nav == 'audit' or request.resolver_match.url_name == 'accounts' %}yes{% else %}no{% endif %}" data-role="{{ member.role|default:'participant' }}">
   <aside id="sidebar">
     <div class="side-top">{% include "brand.html" %}<button type="button" class="mobile plain" id="close" aria-label="Close navigation">{% icon "x" %}</button></div>
     <nav aria-label="Main">
@@ -38,6 +39,9 @@
       {% endif %}
       {% if member.role != "coordinator" %}
       <a href="{% url 'teams' %}" {% if nav == "teams" %}aria-current="page"{% endif %}>{% icon "layers-3" %}{% if member.role == "admin" %}Teams{% else %}My teams{% endif %}</a>
+      {% endif %}
+      {% if member.role == "admin" or member.role == "coordinator" or member.role == "mentor" %}
+      <a href="{% url 'rooms' %}" {% if nav == "rooms" or nav == "room_list" %}aria-current="page"{% endif %}>{% icon 'panels-top-left' %}{% if member.role == 'admin' %}Rooms{% else %}My rooms{% endif %}</a>
       {% endif %}
       {% if member.role == "admin" or member.role == "coordinator" %}
       <a href="{% url 'attendance' %}" {% if nav == "attendance" %}aria-current="page"{% endif %}>{% icon "clipboard-check" %}Attendance</a>
@@ -88,6 +92,12 @@
         {% if member.role == "admin" %}<a class="event-stages" href="{% url 'settings' %}" title="Change event settings"><span class="{% if member.event.registration_open %}on{% endif %}">Registration {% if member.event.registration_open %}open{% else %}closed{% endif %}</span><span class="{% if member.event.submissions_open %}on{% endif %}">Submissions {% if member.event.submissions_open %}open{% else %}closed{% endif %}</span></a>{% endif %}
         {% elif nav == 'workspace' %}<p class="overline">Participant workspace</p><h1>{{ title }}</h1>
         {% else %}<h1>{{ title }}</h1>{% endif %}</div><div class="actions">{% block actions %}{% endblock %}</div></div>
+      {% if member.role == "coordinator" or member.role == "mentor" %}
+        {% if nav == "home" or nav == "roll_call" %}
+        <a class="room-banner" href="{% url 'rooms' %}"><span class="room-marker">{% icon 'panels-top-left' 20 %}</span><span class="grow"><small>My rooms</small>
+        {% for r in my_rooms %}<strong>{{ r.name }}</strong>{% if r.location %} · {{ r.location }}{% endif %}{% if not forloop.last %} &nbsp;/&nbsp; {% endif %}{% empty %}Awaiting room assignment{% endfor %}</span>{% icon 'chevron-right' %}</a>
+        {% endif %}
+      {% endif %}
       {% block content %}{% endblock %}
     </div>
   </main>

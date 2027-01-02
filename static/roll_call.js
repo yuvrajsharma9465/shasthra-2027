@@ -24,10 +24,10 @@
     for (const p of people) {
       index.set(p.id, p);
       if (p.present) present.add(p.id);
-      if (!groups.has(p.team_id)) groups.set(p.team_id, {id:p.team_id,name:p.team__name||"Unassigned",members:[]});
+      if (!groups.has(p.team_id)) groups.set(p.team_id, {id:p.team_id,name:p.team__name||"Unassigned",room:p.room_name||"",members:[]});
       const team = groups.get(p.team_id);
       team.members.push(p);
-      p.lookup = [team.name,p.name,p.registration].join(" ").toLowerCase();
+      p.lookup = [team.name,team.room,p.name,p.registration].join(" ").toLowerCase();
     }
     for (const id of selected) if (!index.has(id)) selected.delete(id);
     teams = [...groups.values()].sort((a,b) => (a.id === null)-(b.id === null) || a.name.localeCompare(b.name,"en",{numeric:true}));
@@ -64,7 +64,7 @@
       const icon = node("span", "group-icon", team.name.slice(0,2).toUpperCase());
       const label = node("span", "grow");
       label.append(node("strong", "", team.name),
-        node("small", "", (team.members.length - remaining.length) + "/" + team.members.length + " present"));
+        node("small", "", (team.room ? team.room + " · " : "") + (team.members.length - remaining.length) + "/" + team.members.length + " present"));
       const flag = chosen ? chosen + " selected" : remaining.length ? remaining.length + " waiting" : "Complete";
       row.append(icon, label, node("span", "pill " + (chosen ? "chosen" : remaining.length ? "" : "green"), flag));
       fragment.append(row);
@@ -75,7 +75,7 @@
   function renderRoster() {
     const members = reviewing ? [...selected].map(id => index.get(id)) : current?.members || [];
     byId("mode-label").textContent = reviewing ? "Review before saving" : "Team roster";
-    byId("current-team").textContent = reviewing ? "Selected participants" : current?.name || "No matching team";
+    byId("current-team").textContent = reviewing ? "Selected participants" : current ? current.name + (current.room ? " · " + current.room : "") : "No matching team";
     const missing = current ? waiting(current) : [];
     byId("team-count").textContent = reviewing ? "Uncheck anyone you want to leave out." :
       current ? (members.length - missing.length) + " present · " + missing.length + " waiting" : "";

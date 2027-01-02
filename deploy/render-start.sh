@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 python manage.py check --deploy --fail-level ERROR
-python manage.py check_portal
+python manage.py check_portal --install-rooms
 control=()
 if gunicorn --help | grep -- "--no-control-socket" >/dev/null; then
     control=(--no-control-socket)

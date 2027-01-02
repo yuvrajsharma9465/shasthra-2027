@@ -266,3 +266,46 @@ class MailJob(models.Model):
     expires_at = models.DateTimeField()
     claim = models.CharField(max_length=32, blank=True, default="")
     attempts = models.PositiveSmallIntegerField(default=0)
+
+
+class Room(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="rooms")
+    name = models.CharField(max_length=60)
+    location = models.CharField(max_length=120, blank=True)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                models.functions.Lower("name"), "event", name="room_name_per_event"
+            )
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class TeamRoom(models.Model):
+    team = models.OneToOneField(Team, related_name="placement", on_delete=models.CASCADE)
+    room = models.ForeignKey(Room, related_name="placements", on_delete=models.CASCADE)
+
+
+class RoomDuty(models.Model):
+    """Logistics only. Project review permissions come from Assignment."""
+
+    room = models.ForeignKey(Room, related_name="duties", on_delete=models.CASCADE)
+    staff = models.ForeignKey(Membership, related_name="room_duties", on_delete=models.CASCADE)
+    role = models.CharField(
+        max_length=16, choices=[("mentor", "Mentor"), ("coordinator", "Coordinator")]
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["room", "staff"], name="unique_room_duty"),
+            models.UniqueConstraint(
+                fields=["staff"], condition=Q(role="coordinator"), name="coordinator_home_room"
+            ),
+            models.CheckConstraint(
+                condition=Q(role__in=("mentor", "coordinator")), name="room_staff_role"
+            ),
+        ]

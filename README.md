@@ -6,6 +6,13 @@ Shasthra is a Django portal for teams and the organising committee. Teams submit
 
 See the [Render setup and checks](deploy/RENDER.md) for this deployment branch. The Windows launchers below are for local use.
 
+## Assign rooms
+
+1. Sign in as an event administrator. In **Rooms → Add room**, enter the room name and, optionally, a building or floor. Select **Create room**.
+2. Choose teams, mentors and coordinators in the three tabs and select **Save room**. A team or coordinator has one room at a time. Confirm transfers before saving. To give a mentor several rooms, select that mentor in each room.
+3. Search **Rooms** by team, room or staff name. The **Unassigned** tab lists teams still waiting. Use **Manage** to change assignments. Clearing a selection keeps that team or account. Only empty rooms can be deleted.
+4. Each team sees its room on its dashboard. Mentors and coordinators see the teams in their own rooms under **My rooms**. Room duties do not grant private project access. Assign project reviews separately under **Teams**. At manual attendance, search by room name to narrow the roster.
+
 ## Manage members
 
 For an existing Supabase project, follow the [member update steps](docs/PRODUCTION.md#member-update-on-windows) before starting this version. A fresh installation uses the launchers below.
@@ -63,7 +70,7 @@ Accounts created with the Google-only form have no usable password. Keep a separ
 ## Sign in with Google
 
 1. Create a Web application client for the event using the [Google Identity setup guide](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid). Register `http://localhost` and `http://localhost:8000` as authorised JavaScript origins for local tests. Add the exact HTTPS origin for deployment. Complete the consent settings and add test users if required by your Google project.
-2. Paste the public **Web client ID** ending in `.apps.googleusercontent.com` into **Event settings**. The `GOOGLE_CLIENT_ID` environment variable overrides that field. This flow does not need a client secret.
+2. When the server supplies `GOOGLE_CLIENT_ID`, **Event settings** shows the public ID as **Configured** and read-only. Otherwise enter the public **Web client ID** ending in `.apps.googleusercontent.com` in that field. This flow does not need a client secret.
 3. Registration links the verified Google identity to the new team immediately. Staff approved for direct access choose Google on their first visit. Other password-based staff can connect their own Google account from **My account**. Existing teams with an unlinked account can connect a matching verified Gmail or Google Workspace address with their team password. Verify the exact origin, including the port, used by the browser.
 4. The server verifies the Google ID token, audience, issuer, verified email and single-use nonce. It looks up the linked Google subject. Only explicitly approved staff can bind a new Google identity on first login. A saved contact address alone grants no access. See [Google token validation](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
 

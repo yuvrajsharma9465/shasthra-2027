@@ -9,6 +9,7 @@
     <span class="tile">{% icon "circle-alert" 24 %}</span>
     <div><h2>{{ team.name }}</h2><small>{{ team.track }} · Team #{{ team.pk }}</small></div>
   </div>
+  {% if team.placement %}<p>This team will leave <strong>{{ team.placement.room.name }}</strong>. Other teams and room staff will keep their places.</p>{% endif %}
   <p>Deleting this team permanently removes its name and all the records below, including previously removed members.</p>
   <dl class="delete-counts">{% for label, total in counts.items %}<div><dt>{{ label }}</dt><dd>{{ total }}</dd></div>{% endfor %}</dl>
   {% if team.project %}<p>Project <strong>{{ team.project }}</strong> will be removed from Shasthra. The external repository stays intact.</p>{% endif %}

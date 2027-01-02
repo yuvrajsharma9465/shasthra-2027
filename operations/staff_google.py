@@ -120,6 +120,8 @@ def save_google_staff(actor, data, item=None):
             )
         require_free_email(data["email"], user.pk)
         user.email = data["email"].lower()
+    if item.role != role or not data["active"]:
+        item.room_duties.filter(room__event=event).delete()
     if item.role != role:
         item.assignments.filter(active=True).update(active=False)
         item.role = role

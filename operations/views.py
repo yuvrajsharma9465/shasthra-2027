@@ -6,7 +6,7 @@ from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import DatabaseError, IntegrityError, transaction
-from django.db.models import Avg, Count, Exists, F, OuterRef, Q, Sum
+from django.db.models import Avg, Case, CharField, Count, Exists, F, OuterRef, Q, Sum, When
 from django.db.models.functions import TruncHour
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -307,6 +307,13 @@ def roll_call(request):
                 "name",
                 "team_id",
                 "team__name",
+                room_name=Case(
+                    When(
+                        team__placement__room__event=request.member.event,
+                        then=F("team__placement__room__name"),
+                    ),
+                    output_field=CharField(),
+                ),
             )
         )
         snapshot = (digest(people), people)
@@ -381,10 +388,14 @@ def attendance(request):
 @staff("admin", "judge", "mentor")
 def teams(request):
     q = request.GET.get("q", "").strip()[:100]
-    items = team_list(request).annotate(
-        size=Count(
-            "members",
-            filter=Q(members__deleted_at__isnull=True, members__event=request.member.event),
+    items = (
+        team_list(request)
+        .select_related("placement__room")
+        .annotate(
+            size=Count(
+                "members",
+                filter=Q(members__deleted_at__isnull=True, members__event=request.member.event),
+            )
         )
     )
     project_filter = request.GET.get("projects", "")
@@ -393,7 +404,12 @@ def teams(request):
     elif project_filter == "pending":
         items = items.filter(project="")
     if q:
-        items = items.filter(Q(name__icontains=q) | Q(project__icontains=q) | Q(track__icontains=q))
+        items = items.filter(
+            Q(name__icontains=q)
+            | Q(project__icontains=q)
+            | Q(track__icontains=q)
+            | Q(placement__room__event=request.member.event, placement__room__name__icontains=q)
+        )
     return page(
         request,
         "teams",

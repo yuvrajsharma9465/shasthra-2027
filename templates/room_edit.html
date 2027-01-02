@@ -1,0 +1,67 @@
+{% extends 'base.html' %}{% load static ui %}
+{% block actions %}<a href="{% url 'rooms' %}" class="btn">{% icon 'arrow-left' 16 %} All rooms</a>{% endblock %}
+{% block content %}
+{% if error %}<div class="card pad"><p role="alert">{{ error }}</p><a class="btn" href="{% url 'room_edit' review_id %}">Review room</a></div>
+{% else %}
+<form class="venue editor-layout" method="post" {% if room %}data-editor{% endif %}>{% csrf_token %}
+  <section class="card pad room-profile">
+    <span class="room-marker">{% icon 'panels-top-left' 22 %}</span>
+    <h2>{{ room.name|default:"Room details" }}</h2>
+    {% if not room %}<p>After creating a room, assign teams and staff to it.</p>{% endif %}
+    <div class="stack">{{ form.as_p }}</div>
+    {% if room %}
+      <input type="hidden" name="proof" value="{{ proof }}">
+      <div class="room-totals" aria-live="polite" data-totals hidden>
+      {% for key in groups %}<span>{{ key|capfirst }} <b data-count="{{ key }}">0</b></span>{% endfor %}
+      </div>
+      <div data-move><p data-moving>Confirm if you selected a team or coordinator from a different room.</p>
+      <label><input type="checkbox" name="move" value="yes"> Move them from their current rooms</label></div>
+      <button type="submit" class="btn primary">{% icon 'check' 17 %} Save room</button>
+    {% else %}<button type="submit" class="btn primary">Create room {% icon 'arrow-right' 16 %}</button>{% endif %}
+  </section>
+  {% if room %}
+  <section class="card room-picker">
+    <div class="room-switch" role="group" aria-label="Assignment type" data-tools hidden>
+      {% for key in groups %}<button type="button" data-list="{{ key }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ key|capfirst }} <b data-count="{{ key }}"></b></button>{% endfor %}
+    </div>
+    <div class="venue-toolbar" data-tools hidden>
+      <label class="room-search">{% icon 'search' 16 %}<input type="search" placeholder="Search by name or track" aria-label="Search assignments"></label>
+      <select aria-label="Filter assignments"><option value="all">Show all</option><option value="here">Selected</option><option value="free">Unassigned</option></select>
+    </div>
+    {% for key,choices in groups.items %}
+    <section data-view="{{ key }}" aria-label="{{ key|capfirst }}">
+      <p class="picker-hint">{% if key == 'mentors' %}Mentors can cover multiple rooms. Assign project reviews separately under Teams.
+      {% elif key == 'coordinators' %}Each coordinator covers one room at a time.
+      {% else %}Select teams to place here. Clear a selection to release a team without deleting it.{% endif %}</p>
+      <div class="picker-list">
+      {% for choice in choices %}
+      <label data-entry class="pick-row" {% if choice.moves %}data-transfer{% endif %} {% if choice.other %}data-elsewhere{% endif %}>
+        <input type="checkbox" name="{{ key }}" value="{{ choice.pk }}" {% if choice.selected %}checked{% endif %}>
+        <span class="grow"><strong>{{ choice.name }}</strong><small>{{ choice.subtitle }}</small></span>
+        {% if choice.other %}<span class="other-room">{% if choice.moves %}From {% else %}Also in {% endif %}{{ choice.other }}</span>{% else %}<span class="picked">{% icon 'circle-check' 19 %}</span>{% endif %}
+      </label>
+      {% empty %}<p class="empty">No {{ key }} available yet.</p>{% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+    <p class="empty" role="status" hidden data-no-result>No matches for this filter.</p>
+    <input type="hidden" name="complete" value="yes">
+  </section>
+  {% else %}
+  <div class="room-guide">
+    <p class="overline">Room assignments</p>
+    <h2>One room per team</h2>
+    <p>Teams see their room and location on their dashboard. Coordinators can find rooms at check-in.</p>
+    <div>{% icon 'graduation-cap' 20 %} Mentors can cover several rooms.</div>
+  </div>
+  {% endif %}
+</form>
+{% if room and empty %}
+<details class="card pad room-remove"><summary>Remove empty room</summary>
+<form class="stack" method="post">{% csrf_token %}<input type="hidden" name="proof" value="{{ proof }}"><input type="hidden" name="action" value="delete">
+<label>Type <strong>{{ room.name }}</strong> to confirm<input name="confirm_name" required autocomplete="off"></label><button class="btn confirm-remove">Delete empty room</button>
+</form></details>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block extra %}<script src="{% static 'rooms.js' %}?v=rooms1" defer></script>{% endblock %}

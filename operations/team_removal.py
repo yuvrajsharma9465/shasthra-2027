@@ -23,6 +23,7 @@ from .models import (
     MentorNote,
     Participant,
     Team,
+    TeamRoom,
 )
 from .services import log
 from .views import page
@@ -57,6 +58,9 @@ def review(actor, pk, lock=False):
         identity = records(GoogleIdentity.objects.filter(user=account), "subject", "email")
         team.login_user = account
 
+    seats = records(TeamRoom.objects.filter(team=team), "room_id", "room__event_id", "room__name")
+    if any(seat["room__event_id"] != actor.event_id for seat in seats):
+        raise PermissionDenied
     members = records(
         Participant.all_objects.filter(team=team), "event_id", "name", "registration", "deleted_at"
     )
@@ -124,6 +128,7 @@ def review(actor, pk, lock=False):
             team.project_file.name,
             team.login_user_id,
             identity,
+            seats,
             (account.username, account.email, account.is_active) if account else None,
             members,
             visits,

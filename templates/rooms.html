@@ -1,0 +1,58 @@
+{% extends 'base.html' %}{% load static ui humanize %}
+{% block actions %}{% if member.role == "admin" %}<a class="btn primary" href="{% url 'room_create' %}">{% icon 'plus' 17 %} Add room</a>{% endif %}{% endblock %}
+{% block content %}
+<section class="venue" data-directory>
+  <div class="room-summary">
+    <div><span class="room-marker">{% icon 'panels-top-left' 22 %}</span><span><small>Rooms</small><b>{{ rooms|length }}</b></span></div>
+    <div><span class="room-marker">{% icon 'layers-3' 22 %}</span><span><small>Teams placed</small><b>{{ placed|intcomma }}</b></span></div>
+    <div><span class="room-marker">{% icon 'users' 22 %}</span><span><small>Participants</small><b>{{ people|intcomma }}</b></span></div>
+    {% if member.role == 'admin' %}<div><span class="room-marker">{% icon 'clock-3' 22 %}</span><span><small>Teams waiting</small><b>{{ waiting|length|intcomma }}</b></span></div>{% endif %}
+  </div>
+  <div class="venue-toolbar" hidden data-tools>
+    {% if member.role == 'admin' %}<div class="room-switch" role="group" aria-label="View rooms or unassigned teams">
+      <button type="button" data-list="rooms" aria-pressed="true">Rooms</button>
+      <button type="button" data-list="waiting" aria-pressed="false">Unassigned <b>{{ waiting|length }}</b></button>
+    </div>{% endif %}
+    <label class="room-search">{% icon 'search' 17 %}<input type="search" placeholder="Find a room, team or staff member" aria-label="Search room plan"></label>
+  </div>
+  <div class="venue-grid" data-view="rooms">
+  {% for room in rooms %}
+    <article class="card venue-card" data-entry>
+      <div class="venue-heading">
+        <span class="room-marker">{% icon 'panels-top-left' 21 %}</span>
+        <div class="grow"><h2>{{ room.name }}</h2>{% if room.location %}<small>{{ room.location }}</small>{% endif %}</div>
+        {% if member.role == 'admin' %}<a class="btn" href="{% url 'room_edit' room.pk %}" aria-label="Manage {{ room.name }}">{% icon 'pencil' 15 %} Manage</a>{% endif %}
+      </div>
+      <div class="room-staff">
+        <div><small>{% icon 'user-round-check' 15 %} Coordinators</small><strong>{{ room.coordinators|join:", "|default:"Unassigned" }}</strong></div>
+        <div><small>{% icon 'graduation-cap' 16 %} Mentors</small><strong>{{ room.mentors|join:", "|default:"Unassigned" }}</strong></div>
+      </div>
+      <div class="venue-count"><b>{{ room.teams|length }} team{{ room.teams|length|pluralize }}</b><span>{{ room.participants }} participant{{ room.participants|pluralize }}</span></div>
+      <div class="room-chips">
+        {% for team in room.teams %}
+          {% if member.role == "admin" %}<a class="room-tag" href="{% url 'team' team.pk %}">{{ team.name }}</a>
+          {% else %}<span class="room-tag">{{ team.name }}</span>{% endif %}
+        {% empty %}
+          {% if member.role == 'admin' %}<a class="textlink" href="{% url 'room_edit' room.pk %}">{% icon 'plus' 15 %} Assign teams</a>
+          {% else %}<span class="muted">No teams assigned yet.</span>{% endif %}
+        {% endfor %}
+      </div>
+    </article>
+  {% empty %}
+    <div class="card empty-room"><span class="room-marker">{% icon 'panels-top-left' 27 %}</span>
+    {% if member.role == 'admin' %}<h2>Create your first room</h2><p>Add a room, then choose its teams, coordinators and mentors.</p><a class="btn primary" href="{% url 'room_create' %}">{% icon 'plus' 16 %} Add room</a>
+    {% else %}<h2>No rooms assigned yet</h2><p>Your room details and team list will appear here when the organiser assigns you.</p>{% endif %}</div>
+  {% endfor %}
+  </div>
+  {% if member.role == 'admin' %}
+    <section class="card pad room-waiting" data-view="waiting">
+      <h2>Teams awaiting a room</h2>
+      {% if waiting %}<p>Open a room and choose these teams under Manage.</p>
+      <div class="room-chips">{% for team in waiting %}<a class="room-tag" data-entry href="{% url 'team' team.pk %}">{{ team.name }}</a>{% endfor %}</div>
+      {% else %}<p>No teams waiting for a room.</p>{% endif %}
+    </section>
+  {% endif %}
+  <p class="empty" role="status" hidden data-no-result>No matches. Try a different name.</p>
+</section>
+{% endblock %}
+{% block extra %}<script src="{% static 'rooms.js' %}?v=rooms1" defer></script>{% endblock %}

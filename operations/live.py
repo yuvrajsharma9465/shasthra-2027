@@ -12,7 +12,7 @@ from redis.exceptions import RedisError
 
 from .access import portal
 from .guard import LimiterUnavailable
-from .models import Assignment, Attendance, Audit, Evaluation, MentorNote, Participant, Team
+from .models import Assignment, Attendance, Audit, Evaluation, MentorNote, Participant, Room, Team
 
 
 def digest(value):
@@ -43,6 +43,8 @@ def _revision(request):
                 Team.objects.filter(pk=team.pk).values(
                     "name",
                     "track",
+                    "placement__room__name",
+                    "placement__room__location",
                     "project",
                     "submission",
                     "summary",
@@ -94,12 +96,45 @@ def _revision(request):
                     "id",
                     "team__name",
                     "team__track",
+                    "team__placement__room__name",
+                    "team__placement__room__location",
                     "team__project",
                     "team__submitted_at",
                     "evaluation__version",
                     "evaluation__submitted_at",
                 )
             )
+            if role == "mentor":
+                mine = Room.objects.filter(event=event, duties__staff=member, duties__role=role)
+                state.append(
+                    list(
+                        mine.order_by("pk", "placements__team_id").values_list(
+                            "pk",
+                            "name",
+                            "location",
+                            "placements__team_id",
+                            "placements__team__name",
+                        )
+                    )
+                )
+                state.append(
+                    list(
+                        Room.objects.filter(
+                            pk__in=mine,
+                            duties__staff__event=event,
+                            duties__staff__deleted_at=None,
+                            duties__staff__user__is_active=True,
+                        )
+                        .order_by("pk", "duties__staff_id")
+                        .values_list(
+                            "pk",
+                            "duties__role",
+                            "duties__staff_id",
+                            "duties__staff__user__first_name",
+                            "duties__staff__user__last_name",
+                        )
+                    )
+                )
             state.append(
                 MentorNote.objects.filter(
                     assignment__team_id__in=assigned.values("team_id"),

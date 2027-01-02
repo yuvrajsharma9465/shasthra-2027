@@ -1,6 +1,8 @@
 {% extends "base.html" %}{% load ui %}
 {% block actions %}<a class="btn" href="{% url 'teams' %}">{% icon 'arrow-left' 16 %} All teams</a>{% if member.role == "admin" %}<a class="btn" href="{% url 'team_access' item.pk %}">{% icon "lock-keyhole" 15 %} Team access</a><a href="{% url 'edit_team' item.pk %}" class="btn primary">{% icon 'pencil' 15 %} Edit team</a>{% endif %}{% endblock %}
 {% block content %}
+{% with r=item.placement.room %}<div class="room-banner"><span class="room-marker">{% icon 'panels-top-left' %}</span><span class="grow"><small>Team room</small>{% if r and r.event_id == member.event_id %}<strong>{{ r.name }}</strong>{% if r.location %} · {{ r.location }}{% endif %}{% else %}Unassigned{% endif %}</span>
+{% if member.role == 'admin' %}<a class="textlink" href="{% if r and r.event_id == member.event_id %}{% url 'room_edit' r.pk %}{% else %}{% url 'rooms' %}{% endif %}">Manage rooms {% icon 'arrow-right' 15 %}</a>{% endif %}</div>{% endwith %}
 <div class="detail">
 <div class="stack">
 <section class="card pad"><span class="pill">{{ item.track }}</span>

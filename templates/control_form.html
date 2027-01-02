@@ -3,14 +3,15 @@
 <div class="control-layout"><section class="card narrow pad">
 {% if google_staff %}
   <h2>{% if item %}{{ item.user.email }}{% else %}Approve a Google account{% endif %}</h2>
-  {% if item %}<p>Clear <strong>Allow sign-in</strong> to revoke access. Changing roles removes existing team assignments.</p>
+  {% if item %}<p>Clear <strong>Allow sign-in</strong> to revoke access. Changing roles removes existing team and room assignments.</p>
   {% else %}<p>Check the address before saving. Its owner will receive the selected role on sign-in.</p>{% endif %}
   {% if not google_ready %}<p class="notice">Set up the Google Web client ID in <a class="textlink" href="{% url 'settings' %}">Event settings</a> before staff sign in.</p>{% endif %}
 {% elif target_team %}<h2>{{ target_team.name }}</h2><p>Team username <strong>{{ target_team.shared_username }}</strong>. A password reset signs the team out. Google stays linked unless you disconnect it.</p>
 {% elif gate_form %}<h2>Registration &amp; submissions</h2><p>Control access for the whole event. You can reopen either stage later.</p>
-{% elif item %}<h2>{{ item.user.username }}</h2><p>Changing roles removes current team assignments. Resetting someone’s password disconnects their Google login.</p>
+{% elif item %}<h2>{{ item.user.username }}</h2><p>Changing roles removes current team and room assignments. Resetting someone’s password disconnects their Google login.</p>
 {% else %}<h2>New staff member</h2><p>Share the username and password privately. Staff can change their password in My account.</p>{% endif %}
 <form method="post" class="stack admin-fields">{% csrf_token %}{{ form.as_p }}
+{% if gate_form and hosted_google_id %}<div class="google-configured"><span class="pill green">{% icon 'circle-check' 15 %} Configured</span><label for="host-client">Google Web client ID</label><input id="host-client" readonly value="{{ hosted_google_id }}"><small>Managed by the server for team and staff sign-in.</small></div>{% endif %}
 {% if gate_form %}<h2>Attendance window</h2>{{ gate_form.as_p }}{% endif %}
 <div class="actions"><button class="btn primary">{{ action }}</button><a class="btn" href="{% if gate_form %}{% url 'dashboard' %}{% else %}{% url 'accounts' %}{% endif %}">Cancel</a></div></form>
 </section>

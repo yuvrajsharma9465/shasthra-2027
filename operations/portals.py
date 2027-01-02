@@ -31,7 +31,7 @@ from .leader import (
     remember_leader,
     team_user,
 )
-from .models import Evaluation, GoogleIdentity, Membership, Team
+from .models import Evaluation, GoogleIdentity, Membership, Room, Team
 from .portal_forms import JoinForm, LoginForm, ProjectForm
 from .services import log
 
@@ -421,6 +421,7 @@ def team_space(request):
         {
             "title": team.name,
             "nav": "workspace",
+            "seat": Room.objects.filter(event_id=team.event_id, placements__team=team).first(),
             "item": team,
             "participants": team.members.filter(event=team.event).order_by("pk"),
             "mentors": team.assignments.filter(

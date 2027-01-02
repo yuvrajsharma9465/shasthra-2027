@@ -176,6 +176,8 @@ def account(request, pk=None):
                     item = get_object_or_404(
                         Membership.objects.select_for_update(), pk=pk, event=actor.event
                     )
+                    if item.role != data["role"] or not user.is_active:
+                        item.room_duties.filter(room__event_id=actor.event_id).delete()
                     if item.role != data["role"]:
                         item.assignments.filter(active=True).update(active=False)
                         item.role = data["role"]
@@ -287,6 +289,10 @@ def team_access(request, pk):
 def settings_view(request):
     data = request.POST if request.method == "POST" else None
     form = EventForm(data, instance=request.member.event)
+    if settings.GOOGLE_CLIENT_ID:
+        # Environment configuration takes priority over the database fallback.
+        # Exclude this field completely so an unrelated event edit cannot replace it.
+        form.fields.pop("google_client_id")
     gate_form = GateForm(data, instance=request.gate)
     if form.is_valid() and gate_form.is_valid():
         with transaction.atomic():
@@ -302,6 +308,7 @@ def settings_view(request):
         "settings",
         form=form,
         gate_form=gate_form,
+        hosted_google_id=settings.GOOGLE_CLIENT_ID,
         action="Save settings",
     )
 

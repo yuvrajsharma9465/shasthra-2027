@@ -35,6 +35,15 @@ def context(request):
         from .live import revision
 
         data["live_state"] = revision(request)
+        if (
+            data["member"]
+            and data["member"].role in ("mentor", "coordinator")
+            and request.resolver_match
+            and request.resolver_match.url_name in ("dashboard", "roll_call")
+        ):
+            from .rooms import visible_rooms
+
+            data["my_rooms"] = visible_rooms(data["member"])
     return data
 
 
