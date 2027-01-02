@@ -8,6 +8,7 @@ from operations import portals as p
 from operations import views as v
 from operations.hosting import health
 from operations.live import status as live_status
+from operations.team_removal import delete_team
 
 urlpatterns = [
     path("healthz/", health, name="health"),
@@ -41,6 +42,7 @@ urlpatterns = [
     path("attendance/manual/", v.roll_call, name="roll_call"),
     path("attendance/", v.attendance, name="attendance"),
     path("teams/", v.teams, name="teams"),
+    path("teams/<int:pk>/delete/", delete_team, name="delete_team"),
     path("teams/add/", v.edit_record, {"kind": "team"}, name="add_team"),
     path("teams/<int:pk>/", v.team, name="team"),
     path("teams/<int:pk>/edit/", v.edit_record, {"kind": "team"}, name="edit_team"),

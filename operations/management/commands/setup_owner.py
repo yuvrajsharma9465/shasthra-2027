@@ -29,7 +29,7 @@ class Command(BaseCommand):
                 event=event, role="admin", user__is_active=True, user__is_superuser=True
             ).exists()
         ):
-            self.stdout.write("Owner set up. Choose Organising committee to sign in.")
+            self.stdout.write("Owner set up. Choose Staff login to sign in.")
             return
         self.stdout.write(
             "First launch: set your private Shasthra owner password. Characters stay hidden."
@@ -68,4 +68,4 @@ class Command(BaseCommand):
             )
             owner.save()
             Membership.objects.create(event=event, role="admin", user=owner)
-        self.stdout.write(self.style.SUCCESS("Owner ready. Sign in through Organising committee."))
+        self.stdout.write(self.style.SUCCESS("Owner ready. Sign in through Staff login."))

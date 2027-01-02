@@ -18,7 +18,7 @@
 <h2>How staff sign in</h2>
 {% if local_only %}<p>Test in a private window on this computer. Other devices need a hosted portal link.</p>
 {% else %}<p>Share the staff login link privately. No invitation email is sent.</p>{% endif %}
-<p>Staff choose <strong>Organising committee</strong>, then sign in with the approved Google account. Their role opens automatically.</p>
+<p>Staff choose <strong>Staff login</strong>, then sign in with the approved Google account. Their role opens automatically.</p>
 <a class="textlink" href="{% url 'sign_in' 'staff' %}">Staff login link {% icon 'arrow-up-right' 14 %}</a>
 </section>{% elif gate_form or target_team %}<section class="card pad access-info">
 <h2>Team sign-in</h2>

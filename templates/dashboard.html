@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load ui humanize %}
+{% extends "base.html" %}{% load ui humanize l10n %}
 {% block actions %}
 <button class="btn refresh" type="button" title="Refresh overview" aria-label="Refresh overview" data-refresh>{% icon "refresh-cw" 16 %}</button>
 {% if member.role == "admin" %}<a class="btn" href="{% url 'export' 'attendance' %}">{% icon "download" 16 %} Export CSV</a>{% endif %}
@@ -44,9 +44,15 @@
   {% if member.role == "admin" %}
   <article class="card admin-progress">
     <div class="panel-head"><h2>Event progress</h2><a class="textlink" href="{% url 'settings' %}">Settings {% icon 'arrow-right' 15 %}</a></div>
-    <div class="progress-links">
-      <a href="{% url 'people' %}?status=waiting"><span>Attendance <b>{{ percent }}%</b></span><progress value="{{ percent }}" max="100" aria-label="Attendance"></progress><small>{{ waiting|intcomma }} awaiting arrival {% icon 'chevron-right' 14 %}</small></a>
-      <a href="{% url 'teams' %}?projects=pending"><span>Project submissions <b>{{ project_percent }}%</b></span><progress value="{{ project_percent }}" max="100" aria-label="Projects"></progress><small>{{ projects|intcomma }} of {{ teams|intcomma }} submitted {% icon 'chevron-right' 14 %}</small></a>
+    <div class="milestones">
+      <a href="{% url 'people' %}?status=waiting">
+        <b style="--amount:{{ percent|unlocalize }}%">{{ percent }}%</b>
+        <strong>Attendance</strong><small>{{ waiting|intcomma }} awaiting arrival</small>
+      </a>
+      <a href="{% url 'teams' %}?projects=pending">
+        <b style="--amount:{{ project_percent|unlocalize }}%">{{ project_percent }}%</b>
+        <strong>Project submissions</strong><small>{{ projects|intcomma }} of {{ teams|intcomma }} submitted</small>
+      </a>
     </div>
     <div class="admin-links">
       <a href="{% url 'accounts' %}">{% icon 'shield-check' 17 %} Staff accounts {% icon 'chevron-right' 15 %}</a>

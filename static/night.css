@@ -16,15 +16,6 @@
   .outside .entry { --rgb:193,158,255; background:linear-gradient(108deg,rgba(var(--rgb),.105),transparent),#161720; }
   .outside .entry:nth-child(2) { --rgb:92,224,193; }
   .outside .entry:nth-child(3) { --rgb:255,181,119; }
-  [data-role=admin] .hero-head {
-    background:linear-gradient(109deg,#322348,#1d1a33 42%,#143433);
-    border-color:#493b5d; min-height:155px;
-  }
-  .hero-head #globe {
-    position:absolute; inset:50% auto auto 46%; transform:translate(-50%,-50%);
-    width:min(31%,340px); height:100%; z-index:-1; margin:0; pointer-events:none;
-    mask-image:linear-gradient(90deg,transparent,#000 10% 90%,transparent);
-  }
   .event-stages {
     display:flex; flex-wrap:wrap; gap:5px 14px; margin-top:11px;
     font-size:11px; font-weight:550; color:#ffbd83;
@@ -38,20 +29,6 @@
   [data-role=admin] .metric:nth-child(3) { --tint:255,187,115; }
   [data-role=admin] .metric:nth-child(4) { --tint:104,229,194; }
   .admin-progress { display:flex; flex-direction:column; }
-  .progress-links { display:grid; flex:1; padding:0 22px; }
-  .progress-links a { display:grid; align-content:center; gap:9px; padding:13px 0; }
-  .progress-links span,.progress-links small { display:flex; align-items:center; justify-content:space-between; }
-  .progress-links span { font-weight:550; font-size:14px; }
-  .progress-links b { color:#79e8c7; }
-  .progress-links a+a b { color:#ffc490; }
-  .progress-links small { font-size:12px; color:#bcbacf; }
-  .progress-links a:hover small { color:white; }
-  .progress-links progress { border:none; height:7px; width:100%; background:#343343; border-radius:12px; overflow:hidden; appearance:none; }
-  .progress-links progress::-webkit-progress-bar { background:#343343; }
-  .progress-links progress { --fill:#64dab9; }
-  .progress-links a+a progress { --fill:#edac72; }
-  .progress-links progress::-webkit-progress-value { background:var(--fill); border-radius:12px; }
-  .progress-links progress::-moz-progress-bar { background:var(--fill); border-radius:12px; }
   .admin-links { margin-top:10px; display:grid; grid-template-columns:1fr 1fr; border-top:1px solid #333342; }
   .admin-links a { display:flex; gap:8px; align-items:center; justify-content:center; font-size:12px; padding:18px 6px; }
   .admin-links a+a { border-left:1px solid #333342; }
@@ -69,19 +46,12 @@
   .card tbody tr:hover { background:#242432; }
   .card :is(input:not([type=checkbox],[type=radio]),select,textarea) { background-color:#11121b; border-color:#39394d; }
 }
-@media (min-width:761px) and (max-width:1250px) {
-  [data-role=admin] .hero-head .actions { max-width:195px; justify-content:flex-end; }
-  .hero-head #globe { left:54%; width:25%; }
-}
 @media (max-width:840px) {
   .control-layout { grid-template-columns:1fr; }
   .admin-links .icon:last-child { display:none; }
 }
 @media (max-width:760px) {
-  .hero-head #globe { left:83%; top:35%; width:34%; height:72%; }
   .event-stages { flex-direction:column; font-size:10px; margin-top:8px; }
-  [data-role=admin] .hero-head h1 { font-size:clamp(20px,6.7vw,28px); }
-  .progress-links { padding-inline:16px; }
 }
 
 /* Registration uses the same dark entrance as the other sign-in screens. */

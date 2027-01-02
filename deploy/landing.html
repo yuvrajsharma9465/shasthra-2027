@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b17">
+<meta name="referrer" content="no-referrer">
+<title>Shasthra 2027 • Hackathon</title>
+<link rel="icon" href="data:image/png;base64,{{icon}}">
+<!-- {{license}} -->
+
+<style>
+@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url(data:font/woff2;base64,{{font}}) format('woff2')}
+*{box-sizing:border-box}html{color-scheme:dark;background:#090915;scroll-behavior:smooth}
+body{margin:0;min-height:100vh;font:500 16px/1.6 Manrope,system-ui,sans-serif;background:radial-gradient(ellipse at 73% 30%,#12334480,transparent 39%),radial-gradient(ellipse at 23% 60%,#27194777,transparent 53%);color:#f9f9ff}
+.wrap{width:min(1180px,89%);margin:auto}header,footer,nav,.brand,.buttons,.small{display:flex;align-items:center;gap:26px}header,footer{justify-content:space-between;padding:24px 0;border-bottom:1px solid #c7cdff29}a{color:inherit;text-decoration:none;font-weight:700}nav,.small,footer{font-size:14px;color:#cecee2}a:hover,summary:hover{color:#72f6dc}a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #7cfbe0;outline-offset:5px}
+.brand{gap:10px;font-size:21px;font-weight:800;letter-spacing:-.8px}.brand b{color:#79ead3}.brand img{border-radius:50%;background:white}nav a:last-child{padding:8px 17px;border-radius:10px;border:1px solid #d2d3ff44}
+.hero{position:relative;display:grid;align-items:center;grid-template-columns:1fr 1fr;padding:clamp(45px,6vw,90px) 0}
+.copy{position:relative;z-index:1}.eyebrow{font:600 13px ui-monospace,monospace;text-transform:uppercase;letter-spacing:3px;color:#76ecd5;display:flex;align-items:center;gap:15px}.eyebrow:before{content:"";width:35px;height:2px;background:#64e6ce}
+h1{letter-spacing:-.076em;font-size:clamp(65px,8.1vw,116px);font-weight:800;line-height:.99;margin:22px 0}h1 span{display:block;color:#b6a6ff;background:linear-gradient(100deg,#af91ff 4%,#8db7ff 28%,#5df9db 57%);background-clip:text;-webkit-text-fill-color:transparent}
+p{color:#c2c3d9;margin:0}.copy p{font-size:clamp(16px,1.45vw,20px);max-width:415px}.buttons{margin-top:34px;gap:14px;flex-wrap:wrap}.buttons a{display:inline-flex;justify-content:center;align-items:center;padding:14px 23px;border-radius:12px;border:1px solid #d5daff40;background:#23233a;color:#fff;font-weight:800}.buttons a:first-child{background:#7054ed;border-color:#a99cff;box-shadow:0 7px 32px #7d5fff22;gap:19px}.buttons a:hover{background:#513ac0;border-color:#c2b9ff}
+canvas{display:block;width:115%;margin-left:-11%;aspect-ratio:1.19;max-width:calc(100% + 5vw)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;padding:38px 0 46px;border-block:1px solid #c7cdff29}.steps article{padding-right:20px}.steps article+article{border-left:1px solid #c7cdff29;padding-left:35px}.index{font:600 14px ui-monospace,monospace;color:#6ef5d9}.steps article:nth-child(2) .index{color:#c1abff}.steps article:nth-child(3) .index{color:#ffb990}h2,h3{margin:9px 0;letter-spacing:-.04em}h3{font-size:21px}.steps p,details p{font-size:15px}
+#help{display:grid;grid-template-columns:1fr 2fr;gap:25px;padding:55px 0 74px}h2{font-size:31px;margin-top:9px}details{border-bottom:1px solid #c7cdff29;padding:17px 0}summary{cursor:pointer;font-weight:700;display:flex;justify-content:space-between;gap:20px}summary::-webkit-details-marker{display:none}summary:after{content:"+";color:#90ffe1;font-size:24px;line-height:1}details[open] summary:after{content:"−"}details p{padding:9px 12px 4px 0}footer{border-top:1px solid #c7cdff29;border-bottom:0}
+@media(max-width:850px){.steps{gap:15px}.steps article,.steps article+article{padding:0 10px}.buttons a{padding:13px 16px}.hero{grid-template-columns:1.05fr 1fr}.wrap{width:91%}}
+@media(max-width:720px){header{gap:5px;padding:17px 0}.brand{font-size:17px;gap:6px}.brand img{width:32px;height:32px}nav{gap:13px;font-size:13px}nav a:last-child{padding:7px 9px}.hero,#help,.steps{display:block}.hero{padding:44px 0 18px}h1{font-size:clamp(60px,15vw,97px)}.copy p{font-size:16px}canvas{width:100%;margin:18px auto 0;max-width:420px}.steps{padding:7px 0}.steps article,.steps article+article{padding:23px 0;border-left:0}.steps article+article{border-top:1px solid #ffffff1a}#help{padding:34px 0}.buttons{margin-top:24px;gap:10px}.buttons a{font-size:14px;flex-grow:1;padding:13px 10px}.buttons a:first-child{gap:8px}footer{gap:12px;font-size:12px}.setup-note{display:block}}
+@media(max-width:380px){nav a:first-child{display:none}.buttons a{padding-inline:6px}.brand{letter-spacing:-1px}.buttons a:first-child{gap:5px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+{{controls}}
+nav a:last-child { display:inline-flex; align-items:center; gap:8px; color:#ffdaac; border-color:#eeb07173; background:#362733; }
+nav a:last-child:hover,.staff-link:hover { border-color:#ffc385; background:#483342; }
+.staff-link {
+  display:flex; align-items:center; gap:14px; max-width:395px; margin:18px 12px 0 0;
+  background:linear-gradient(110deg,#332332,#201c2d); padding:13px 17px; border:1px solid #edab7359;
+  border-radius:13px; color:#ffcf9b; line-height:1.45;
+}
+.staff-link small { display:block; color:#cecadf; font-size:13px; font-weight:500; }
+.staff-link b { margin-left:auto; font-size:20px; }
+.staff-link svg { flex:none; width:24px; height:24px; }
+.staff-link strong { color:#ffe4c5; }
+@media(min-width:721px) {
+  .buttons { max-width:395px; margin-right:12px; }
+  .buttons a { flex-grow:1; }
+}
+@media(max-width:720px) {
+  .staff-link { max-width:100%; margin:12px 0 0; gap:10px; padding:11px 14px; font-size:15px; }
+  .staff-link small { font-size:12px; }
+  .spin-controls { right:0; }
+  .hero { padding-top:32px; }
+}
+@media(max-width:410px) { nav a:first-child { display:none; } .brand { font-size:16px; } }
+</style></head>
+<body>
+
+<div class="wrap">
+<header><a class="brand" href="#top"><img src="data:image/webp;base64,{{logo}}" alt="" width="41" height="41"><span>Shasthra <b>2027</b></span></a>
+<nav aria-label="Event"><a href="#help">FAQ</a><a href="{{portal}}/login/staff/"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3.5 5.5v6q0 6 8.5 10.5 8.5-4.5 8.5-10.5v-6z"/><path d="m8.5 12 2.5 2.5 5-5"/></svg> Staff login</a></nav></header>
+<main id="top">
+<section class="hero">
+<div class="copy"><div class="eyebrow">Hackathon</div>
+<h1>Shasthra <span>2027</span></h1>
+<p>Bring your team, build a working project and share it with the judges.</p>
+<div class="buttons"><a href="{{portal}}/register/">Register now <span>→</span></a><a href="{{portal}}/login/team/">Team login</a></div>
+<a class="staff-link" href="{{portal}}/login/staff/"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3.5 5.5v6q0 6 8.5 10.5 8.5-4.5 8.5-10.5v-6z"/><path d="m8.5 12 2.5 2.5 5-5"/></svg><span><strong>Staff login</strong><small>Admins, judges, mentors &amp; coordinators</small></span><b aria-hidden="true">↗</b></a>
+</div>
+{{globe}}
+</section>
+<section class="steps" aria-label="How to participate">
+<article><span class="index">01</span><h3>Register your team</h3><p>One lead signs in with Google, picks a track and adds each member’s name.</p></article>
+<article><span class="index">02</span><h3>Open your dashboard</h3><p>Use the team username and password from your lead. Everyone works on the same submission.</p></article>
+<article><span class="index">03</span><h3>Submit your project</h3><p>Add a title, a short summary and your GitHub repository link. Check that your reviewers can open it.</p></article>
+</section>
+<section id="help"><h2>Team questions</h2><div>
+<details><summary>Does every member need to register?</summary><p>Register once per team. The lead creates a separate team password and shares it privately with members. Keep personal Google passwords private.</p></details>
+<details><summary>How do we get back into our account?</summary><p>The lead can sign in with the linked Google account. If you need a team password reset, ask an organiser to verify your lead.</p></details>
+<details><summary>Where do judges and mentors sign in?</summary><p>Choose Staff login above and use the Google account approved by the organiser. Coordinators use the same entrance.</p></details>
+</div></section>
+</main>
+<footer><span>Shasthra 2027</span><a href="#top">Back to top ↑</a></footer>
+</div>
+<script>
+{{draw}}
+(() => {
+{{animation}}
+</script>
+</body></html>

@@ -67,13 +67,24 @@
     });
   }
 
+  const deleteForm = document.querySelector("form[data-delete-team]");
+  if (deleteForm) {
+    const expected = document.getElementById("expected-team").textContent;
+    const input = deleteForm.elements.team_name;
+    const button = deleteForm.querySelector("button[type=submit]");
+    function checkName() { button.disabled = input.value !== expected; }
+    input.addEventListener("input", checkName);
+    window.addEventListener("pageshow", checkName);
+    checkName();
+  }
+
   const globe = document.getElementById("globe");
   if (!globe) return;
   // Tilt a luminous point grid in 3D and project it into a pair of orbital rings.
   const tau = Math.PI * 2;
-  let rotation = .3, target = 0, offset = 0, tilt = -.28, nextTilt = -.28;
+  let rotation = .3, tilt = -.28, nextTilt = -.28;
   const compact = !!globe.closest(".hero-head");
-  const dots = [];
+  const bands = Array.from({length: 7}, () => []);
   const rows = compact ? 23 : 34;
   for (let row = -rows; row <= rows; row++) {
     const lat = row / (rows + 1) * Math.PI / 2;
@@ -81,7 +92,9 @@
     for (let i = 0; i < n; i++) {
       const a = Math.sin(lat), lng = i * tau / n;
       const wave = .5 + .5 * Math.sin(11 * a + 5 * Math.cos(3 * lng + a) + Math.sin(lng));
-      dots.push([a, Math.cos(lat), lng, wave]);
+      bands[Math.round(wave * 6)].push([
+        a, Math.cos(lat) * Math.sin(lng), Math.cos(lat) * Math.cos(lng)
+      ]);
     }
   }
   const paint = drawOn(globe, (c, w, h) => {
@@ -124,41 +137,51 @@
     };
     orbit(1, false); orbit(2, false);
     const sphere = c.createRadialGradient(-r * .38, -r * .68, 1, 0, 0, r);
-    sphere.addColorStop(0, "#205957");
+    sphere.addColorStop(0, "#167777");
     sphere.addColorStop(.44, "#112439");
     sphere.addColorStop(.88, "#231939");
-    sphere.addColorStop(1, "#63428d");
+    sphere.addColorStop(1, "#8356cd");
     c.fillStyle = sphere;
     c.beginPath(); c.arc(0, 0, r, 0, tau); c.fill();
-    c.strokeStyle = "#9594ff92"; c.stroke();
+    c.strokeStyle = "#bfb5ffdc"; c.stroke();
     const yCos = Math.cos(tilt), ySin = Math.sin(tilt);
     const spectrum = c.createLinearGradient(-r * .65, -r, r * .43, r);
     spectrum.addColorStop(0, "#d5fff1"); spectrum.addColorStop(.30, "#65efd7");
     spectrum.addColorStop(.57, "#aaaeff"); spectrum.addColorStop(.77, "#d699ff");
     spectrum.addColorStop(1, "#ffb778");
     c.fillStyle = spectrum;
-    for (const [a, b, longitude, wave] of dots) {
-      const angle = longitude + rotation;
-      const x = b * Math.sin(angle), z = b * Math.cos(angle);
-      const depth = a * ySin + z * yCos;
-      if (depth <= 0) continue;
-      const y = a * yCos - z * ySin;
-      const size = Math.max(.85, r * (.006 + .005 * wave + .004 * depth) * (compact ? 1.52 : 1));
-      c.globalAlpha = .32 + .68 * wave;
-      c.beginPath(); c.arc(x * r, y * r, size / 2, 0, tau); c.fill();
-    }
+    // Batch points by brightness instead of drawing thousands of paths per frame.
+    const cos = Math.cos(rotation), sin = Math.sin(rotation);
+    bands.forEach((dots, index) => {
+      const wave = index / 6;
+      c.globalAlpha = .26 + .74 * wave;
+      c.beginPath();
+      for (const [a, u, v] of dots) {
+        const z = v * cos - u * sin;
+        const depth = a * ySin + z * yCos;
+        if (depth <= 0) continue;
+        const x = (u * cos + v * sin) * r;
+        const y = (a * yCos - z * ySin) * r;
+        const radius = Math.max(.49, r * (.003 + .0032 * wave + .002 * depth) * (compact ? 1.52 : 1));
+        c.moveTo(x + radius, y);
+        c.arc(x, y, radius, 0, tau);
+      }
+      c.fill();
+    });
     c.globalAlpha = 1;
     orbit(2,true); orbit(1,true);
   });
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  let visible = false, frame = 0, previous = 0;
+  const toggle = globe.parentElement.querySelector(".spin-toggle");
+  const speed = .00063; // radians per millisecond, one revolution in ten seconds
+  let paused = motion.matches, visible = false, frame = 0, previous = 0;
+  let drag = null, momentum = 0;
   function move(now) {
-    const elapsed = Math.min(now - previous, 100);
-    if (elapsed >= 32) {
-      const next = offset + (target - offset) * .14;
-      rotation += elapsed * .00021 + next - offset;
-      offset = next;
-      tilt += (nextTilt - tilt) * .12;
+    const elapsed = Math.min(now - previous, 80);
+    if (elapsed >= 30) {
+      rotation += elapsed * (speed + momentum);
+      momentum *= Math.exp(-elapsed / 580);
+      tilt += (nextTilt - tilt) * .14;
       paint();
       previous = now;
     }
@@ -166,20 +189,83 @@
   }
   function updateMotion() {
     cancelAnimationFrame(frame);
-    if (visible && !motion.matches && !document.hidden) {
+    toggle.hidden = false;
+    toggle.classList.toggle("paused", paused);
+    toggle.title = paused ? "Play globe" : "Pause globe";
+    toggle.setAttribute("aria-label", toggle.title);
+    if (visible && !paused && !drag && !document.hidden) {
       previous = performance.now();
       frame = requestAnimationFrame(move);
     }
+  }
+  function toggleSpin() {
+    paused = !paused;
+    momentum = 0;
+    updateMotion();
   }
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     updateMotion();
   }).observe(globe);
   document.addEventListener("visibilitychange", updateMotion);
-  motion.addEventListener("change", updateMotion);
-  globe.addEventListener("pointermove", event => {
-    target = (event.offsetX / globe.clientWidth - .5) * .55;
-    nextTilt = -.28 + (event.offsetY / globe.clientHeight - .5) * .32;
+  motion.addEventListener("change", () => {
+    paused = motion.matches;
+    momentum = 0;
+    updateMotion();
   });
-  globe.addEventListener("pointerleave", () => { target = 0; nextTilt = -.28; });
+  toggle.addEventListener("click", toggleSpin);
+  globe.addEventListener("keydown", event => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      rotation += event.key === "ArrowLeft" ? -.32 : .32;
+      momentum = 0;
+      paint();
+    } else if (event.key === " " || event.key === "Enter") {
+      event.preventDefault();
+      if (!event.repeat) toggleSpin();
+    }
+  });
+  globe.addEventListener("pointerdown", event => {
+    if (drag || event.button !== 0 || !event.isPrimary) return;
+    globe.setPointerCapture(event.pointerId);
+    drag = {id:event.pointerId, x:event.clientX, y:event.clientY, t:event.timeStamp, moved:0};
+    momentum = 0;
+    updateMotion();
+  });
+  globe.addEventListener("pointermove", event => {
+    if (!drag) {
+      if (!paused && event.pointerType === "mouse")
+        nextTilt = -.28 + (event.offsetY / globe.clientHeight - .5) * .52;
+      return;
+    }
+    if (drag.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    const angle = dx * tau / Math.max(160, globe.clientWidth);
+    rotation += angle;
+    tilt = Math.max(-1.2, Math.min(1.2, tilt - dy * 3 / globe.clientHeight));
+    const rate = angle / Math.max(8, event.timeStamp - drag.t);
+    momentum = .45 * momentum + .55 * Math.max(-.009, Math.min(.009, rate));
+    drag.moved += Math.hypot(dx, dy);
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    drag.t = event.timeStamp;
+    paint();
+  });
+  function release(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const tap = event.type === "pointerup" && drag.moved < 5;
+    if (tap) {
+      if (paused) rotation += .48;
+      else momentum = .0045;
+    } else if (event.type !== "pointerup" || event.timeStamp - drag.t > 100) {
+      momentum = 0;
+    }
+    drag = null;
+    nextTilt = -.28;
+    paint();
+    updateMotion();
+  }
+  for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
+    globe.addEventListener(event, release);
+  globe.addEventListener("pointerleave", () => { nextTilt = -.28; });
 })();

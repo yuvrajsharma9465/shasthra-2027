@@ -3,13 +3,14 @@
 <main class="entrance">
   <div class="gate-top">
     <a href="{% url 'login' %}" class="gate-brand">{% include 'mark.html' %} Shasthra <em>2027</em></a>
-    <span class="availability {% if not event.registration_open %}closed{% endif %}"><i></i>Registration {% if event.registration_open %}open{% else %}closed{% endif %}</span>
+    {% if kind == 'join' or kind == 'team' %}<a class="staff-shortcut" href="{% url 'sign_in' 'staff' %}">{% icon 'shield-check' 17 %} Staff login</a>
+    {% else %}<span class="availability {% if not event.registration_open %}closed{% endif %}"><i></i>Registration {% if event.registration_open %}open{% else %}closed{% endif %}</span>{% endif %}
   </div>
   <div class="gate-layout">
     <section class="gate-art" aria-label="Shasthra 2027 Hackathon">
       <div class="title-lockup"><p class="overline">Hackathon</p>
       <h1>Shasthra <span>2027</span></h1></div>
-      <canvas id="globe" aria-hidden="true"></canvas>
+      {% include 'globe.html' %}
     </section>
     <section class="gate-card {% if kind %}gate-form{% endif %}">
       {% if kind %}<a class="back" href="{% url 'login' %}">{% icon 'arrow-left' 16 %} All options</a>{% endif %}
@@ -18,11 +19,11 @@
         <h2>Welcome</h2><p class="intro">How would you like to join?</p>
         <div class="choices">
           <a class="entry" href="{% url 'join' %}"><span class="sigil">{% icon "users-round" 25 %}</span>
-            <span class="grow"><strong>Participate</strong><small>Register a new team</small></span>{% icon 'arrow-up-right' 21 %}</a>
+            <span class="grow"><strong>Register a team</strong><small>Start with the team lead’s Google account</small></span>{% icon 'arrow-up-right' 21 %}</a>
           <a class="entry" href="{% url 'sign_in' 'team' %}"><span class="sigil">{% icon "folder-kanban" 24 %}</span>
-            <span class="grow"><strong>Already a participant?</strong><small>Sign in and submit your project</small></span>{% icon 'arrow-up-right' 21 %}</a>
-          <a class="entry" href="{% url 'sign_in' 'staff' %}"><span class="sigil">{% icon "shield-check" 25 %}</span>
-            <span class="grow"><strong>Organising committee</strong><small>Admin, coordinator, mentor and judge</small></span>{% icon 'arrow-up-right' 21 %}</a>
+            <span class="grow"><strong>Team login</strong><small>Sign in and submit your project</small></span>{% icon 'arrow-up-right' 21 %}</a>
+          <a class="entry staff-entry" href="{% url 'sign_in' 'staff' %}"><span class="sigil">{% icon "shield-check" 25 %}</span>
+            <span class="grow"><strong>Staff login</strong><small>Admins, judges, mentors &amp; coordinators</small></span>{% icon 'arrow-up-right' 21 %}</a>
         </div>
       {% elif kind == 'join' %}
         {% if not event.registration_open %}
@@ -57,14 +58,15 @@
         {% endif %}
         <a class="textlink secondary-auth" href="{% url 'sign_in' 'team' %}">Already registered? Sign in</a>
       {% else %}
+        {% if kind == 'staff' %}<div class="staff-tag">{% icon "shield-check" 17 %} Event staff</div>{% endif %}
         <h2>{% if kind == 'team' %}Participant login{% else %}Staff login{% endif %}</h2>
-        <p class="intro">{% if kind == 'team' %}Members use the team username and password. Leads can also sign in with Google. Older teams can keep using their team name.{% else %}Judges, mentors and coordinators can use the Google account approved by their organiser.{% endif %}</p>
+        <p class="intro">{% if kind == 'team' %}Members use the team username and password. Leads can also sign in with Google. Older teams can keep using their team name.{% else %}For admins, judges, mentors and coordinators. {% if google_id %}Use the Google account approved by your organiser or your staff credentials.{% else %}Use your staff username and password.{% endif %}{% endif %}</p>
         {% if kind == 'staff' and google_id %}
           {% include "google.html" %}
           <div class="staff-separator">or use a staff password</div>
         {% endif %}
         <form method="post" class="stack">{% csrf_token %}{{ form.as_p }}
-          <button class="btn primary">Sign in {% icon 'arrow-right' 18 %}</button>
+          <button class="btn primary">Sign in{% if kind == 'staff' %} as staff{% endif %} {% icon 'arrow-right' 18 %}</button>
         </form>
         {% if kind == 'team' or not google_id %}{% include "google.html" %}{% endif %}
         {% if kind == 'team' %}<a class="textlink secondary-auth" href="{% url 'join' %}">Register a new team</a>{% endif %}

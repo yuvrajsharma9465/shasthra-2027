@@ -10,6 +10,7 @@
 <div class="member-heading"><h3>Team members</h3>{% if member.role == 'admin' %}<a class="textlink" href="{% url 'add_person' %}?team={{ item.pk }}">{% icon 'plus' 15 %} Add member</a>{% endif %}</div>
 {% for person in participants %}<div class="person row">{% include "avatar.html" %}<span class="grow">{{ person.name }}</span>{% if member.role == 'admin' %}<a class="textlink delete-link" aria-label="Delete {{ person.name }}" href="{% url 'member_action' 'participant' person.pk 'delete' %}">Delete</a>{% endif %}</div>{% empty %}No members yet.{% endfor %}
 </section>
+{% if member.role == "admin" %}<section class="card pad team-danger"><h3>Delete entire team</h3><p>Review the team, its members and its submission before deleting them together.</p><a class="btn" href="{% url 'delete_team' item.pk %}">Delete team</a></section>{% endif %}
 {% if member.role == 'judge' %}{% include "notes.html" %}{% endif %}</div>
 <div class="stack">
 {% if member.role == "admin" %}
