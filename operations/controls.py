@@ -2,10 +2,11 @@
 
 import secrets
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.sessions.models import Session
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -13,12 +14,13 @@ from django.utils import timezone
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST
 
+from . import staff_google
 from .access import staff
+from .guard import denied
 from .models import Assignment, Evaluation, GoogleIdentity, Membership, Team
-from .portal_forms import EventForm, GateForm, StaffForm, TeamAccessForm
+from .portal_forms import EventForm, GateForm, GoogleStaffForm, StaffForm, TeamAccessForm
 from .portals import create_team_user
 from .services import log
-from .team_mail import mail_enabled, send_invitation, set_invitation
 from .views import page, paginate
 
 User = get_user_model()
@@ -28,7 +30,11 @@ def expire_sessions(user):
     # Only used on an administrative access change, never on normal page loads.
     for session in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
         if session.get_decoded().get("_auth_user_id") == str(user.pk):
-            session.delete()
+            from importlib import import_module
+
+            import_module(settings.SESSION_ENGINE).SessionStore(
+                session_key=session.session_key
+            ).delete()
 
 
 @staff("admin")
@@ -36,25 +42,25 @@ def accounts(request):
     event = request.member.event
     q = request.GET.get("q", "").strip()[:100]
     scope = request.GET.get("role", "")
-    delivery = request.GET.get("delivery", "")
     if scope == "participant":
         rows = (
             Team.objects.filter(event=event)
             .select_related("login_user__google_identity")
             .order_by("name")
         )
-        if delivery == "attention":
-            rows = rows.filter(
-                Q(mail_status=Team.MailStatus.FAILED) | Q(temporary_until__lte=timezone.now())
-            )
         if q:
-            rows = rows.filter(Q(name__icontains=q) | Q(login_user__email__icontains=q))
+            rows = rows.filter(
+                Q(name__icontains=q)
+                | Q(login_user__email__icontains=q)
+                | Q(login_user__username__icontains=q)
+            )
     else:
         rows = (
             Membership.objects.filter(event=event)
             .select_related("user__google_identity")
             .order_by("role", "user__username")
         )
+        rows = staff_google.with_google_status(rows, event)
         if scope in Membership.Role.values:
             rows = rows.filter(role=scope)
         if q:
@@ -72,9 +78,51 @@ def accounts(request):
         q=q,
         scope=scope,
         roles=Membership.Role.choices,
-        delivery=delivery,
-        email_enabled=mail_enabled(event),
         **paginate(request, rows),
+    )
+
+
+@staff("admin")
+@require_http_methods(["GET", "POST"])
+def new_google_staff(request):
+    return google_staff_form(request, None)
+
+
+def google_staff_form(request, item):
+    actor = request.member
+    form = GoogleStaffForm(item, request.POST if request.method == "POST" else None)
+    configured = bool(settings.GOOGLE_CLIENT_ID or actor.event.google_client_id)
+    local_only = request.get_host().split(":", 1)[0] in {"localhost", "127.0.0.1", "["}
+    if form.is_valid():
+        try:
+            user = staff_google.save_google_staff(actor, form.cleaned_data, item)
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        except IntegrityError:
+            form.add_error(None, "This account changed. Reload the staff list and try again.")
+        else:
+            if item and user.has_usable_password():
+                expire_sessions(user)
+            messages.success(
+                request,
+                "Access updated."
+                if item
+                else "Google access approved. Test the staff login in a private window on this computer."
+                if local_only
+                else "Google access approved. Share the staff login link with them.",
+            )
+            return redirect("accounts")
+    return page(
+        request,
+        "control_form",
+        "Edit Google staff" if item else "Add Google staff",
+        "accounts",
+        google_staff=True,
+        google_ready=configured,
+        local_only=local_only,
+        form=form,
+        item=item,
+        action="Save changes" if item else "Approve access",
     )
 
 
@@ -89,16 +137,35 @@ def account(request, pk=None):
         else None
     )
     if item and (
-        item.user.membership_set.exclude(event=actor.event).exists()
+        Membership.all_objects.filter(user=item.user).exclude(event=actor.event).exists()
         or (item.user != request.user and (item.user.is_superuser or item.user.is_staff))
     ):
         raise PermissionDenied
+    if item and staff_google.managed(item.user, actor.event):
+        if item.role not in staff_google.ROLES:
+            raise PermissionDenied
+        return google_staff_form(request, item)
     form = StaffForm(actor, item, request.POST if request.method == "POST" else None)
     if form.is_valid():
         data = form.cleaned_data
         try:
             with transaction.atomic():
+                if data.get("email"):
+                    staff_google.lock_address(data["email"])
                 user = User.objects.select_for_update().get(pk=item.user_id) if item else User()
+                if item and staff_google.managed(user, actor.event):
+                    raise ValidationError("The access method changed. Refresh and try again.")
+                if data.get("direct_google"):
+                    if (
+                        not item
+                        or data["role"] not in staff_google.ROLES
+                        or GoogleIdentity.objects.filter(user=user).exists()
+                    ):
+                        raise ValidationError("Check the current Google link and role first.")
+                    staff_google.require_free_email(data["email"], user.pk)
+                    staff_google.approve(user, actor.event)
+                elif data.get("email") and staff_google.reserved(data["email"], user.pk):
+                    raise ValidationError({"email": "This email already has Google staff access."})
                 for field in ("username", "first_name", "last_name", "email"):
                     setattr(user, field, data[field])
                 user.is_active = data["active"]
@@ -106,7 +173,9 @@ def account(request, pk=None):
                     user.set_password(data["password"])
                 user.save()
                 if item:
-                    item = Membership.objects.select_for_update().get(pk=pk, event=actor.event)
+                    item = get_object_or_404(
+                        Membership.objects.select_for_update(), pk=pk, event=actor.event
+                    )
                     if item.role != data["role"]:
                         item.assignments.filter(active=True).update(active=False)
                         item.role = data["role"]
@@ -124,6 +193,8 @@ def account(request, pk=None):
                     "Updated staff" if pk else "Created staff",
                     f"{user.username} · {data['role']}",
                 )
+        except ValidationError as exc:
+            form.add_error(None, exc)
         except IntegrityError:
             form.add_error("username", "This username is already in use.")
         else:
@@ -145,13 +216,24 @@ def account(request, pk=None):
 @require_http_methods(["GET", "POST"])
 def team_access(request, pk):
     actor = request.member
+    if request.method == "POST" and (request.POST.get("issue") or request.POST.get("team_id")):
+        blocked = denied(request, "credential-reset", pk, 3, 3600)
+        if blocked:
+            return blocked
     with transaction.atomic():
-        team = get_object_or_404(Team.objects.select_for_update(), pk=pk, event=actor.event)
+        query = Team.objects.select_for_update() if request.method == "POST" else Team.objects.all()
+        team = get_object_or_404(query, pk=pk, event=actor.event)
         form = TeamAccessForm(
             team,
             request.POST if request.method == "POST" else None,
-            email_enabled=mail_enabled(actor.event),
         )
+        if request.method == "POST" and request.POST.get("send_email"):
+            form.add_error(None, "This form is outdated. Reload before managing access.")
+        if form.is_valid() and form.cleaned_data.get("email"):
+            email = form.cleaned_data["email"]
+            staff_google.lock_address(email)
+            if staff_google.reserved(email):
+                form.add_error("email", "This address is reserved for Google staff.")
         if form.is_valid():
             data = form.cleaned_data
             secret = data.get("team_id") or None
@@ -160,13 +242,13 @@ def team_access(request, pk):
             elif data.get("issue"):
                 secret = "S27-" + secrets.token_urlsafe(16)
             user = team.login_user
-            if secret:
-                set_invitation(team, bool(data.get("send_email")))
-            elif user.email != data["email"] or not data["active"]:
-                if team.temporary_until:
+            if secret or user.email != data["email"] or not data["active"]:
+                if team.temporary_until and not secret:
                     user.set_unusable_password()
-                set_invitation(team, False)
-            if secret or data.get("unlink"):
+                team.temporary_until = None
+                team.mail_status = ""
+                team.save(update_fields=["temporary_until", "mail_status"])
+            if data.get("unlink"):
                 GoogleIdentity.objects.filter(user=user).delete()
             if secret and not user.check_password(secret):
                 user.set_password(secret)
@@ -174,23 +256,14 @@ def team_access(request, pk):
             user.email = data["email"]
             user.save()
             expire_sessions(user)
-            log(actor, "Issued new Team ID" if secret else "Updated team access", team.name)
+            log(actor, "Reset team password" if secret else "Updated team access", team.name)
     if form.is_valid():
-        if secret and data.get("send_email"):
-            if send_invitation(team, secret):
-                messages.success(request, f"Temporary password sent to {user.email}.")
-            else:
-                messages.error(
-                    request,
-                    "Email delivery failed. Check the address and mail settings, then issue a new password.",
-                )
-            return redirect("team_access", pk=pk)
         if secret:
             return render(
                 request,
                 "issued.html",
                 {
-                    "title": "Team ID issued",
+                    "title": "Team password issued",
                     "nav": "accounts",
                     "secret": secret,
                     "issued_team": team,
@@ -205,8 +278,7 @@ def team_access(request, pk):
         "accounts",
         form=form,
         target_team=team,
-        email_enabled=mail_enabled(actor.event),
-        action="Save access" if team.login_user_id else "Issue Team ID",
+        action="Save access" if team.login_user_id else "Set up access",
     )
 
 
@@ -230,7 +302,6 @@ def settings_view(request):
         "settings",
         form=form,
         gate_form=gate_form,
-        email_enabled=mail_enabled(request.member.event),
         action="Save settings",
     )
 

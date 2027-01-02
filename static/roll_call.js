@@ -2,7 +2,7 @@
 (() => {
   const byId = id => document.getElementById(id);
   const form = byId("roll-call");
-  const people = JSON.parse(byId("attendance-list").textContent);
+  let people = JSON.parse(byId("attendance-list").textContent);
   const limit = Number(form.dataset.limit);
   const checkpoint = form.elements.checkpoint.value;
   const search = byId("team-search"), list = byId("groups"), roster = byId("team-roster");
@@ -10,24 +10,30 @@
   const save = byId("save-attendance"), clear = byId("clear-selection");
   const status = byId("desk-status"), refresh = byId("desk-refresh");
   const groups = new Map(), selected = new Set(), present = new Set();
-  const index = new Map(people.map(person => [person.id, person]));
+  const index = new Map();
+  let teams = [], current, rosterRevision = form.dataset.roster;
   const number = n => n.toLocaleString("en-IN");
   let open = form.dataset.open === "1", filter = "all", reviewing = false;
   let saving = false, syncing = false, generation = 0;
   let confirmedAt = new Date();
-  for (const p of people) {
-    if (p.present) present.add(p.id);
-    if (!groups.has(p.team_id)) groups.set(p.team_id, {
-      id: p.team_id, name: p.team__name || "Unassigned", members: [],
-    });
-    const team = groups.get(p.team_id);
-    team.members.push(p);
-    p.lookup = [team.name, p.name, p.registration].join(" ").toLowerCase();
-  }
-  const teams = [...groups.values()].sort((a,b) =>
-    (a.id === null) - (b.id === null) || a.name.localeCompare(b.name, "en", {numeric:true}));
   const waiting = team => team.members.filter(p => !present.has(p.id));
-  let current = teams.find(t => waiting(t).length) || teams[0];
+  function replaceRoster(next) {
+    const old = current?.id;
+    people = next;
+    groups.clear(); index.clear();
+    for (const p of people) {
+      index.set(p.id, p);
+      if (p.present) present.add(p.id);
+      if (!groups.has(p.team_id)) groups.set(p.team_id, {id:p.team_id,name:p.team__name||"Unassigned",members:[]});
+      const team = groups.get(p.team_id);
+      team.members.push(p);
+      p.lookup = [team.name,p.name,p.registration].join(" ").toLowerCase();
+    }
+    for (const id of selected) if (!index.has(id)) selected.delete(id);
+    teams = [...groups.values()].sort((a,b) => (a.id === null)-(b.id === null) || a.name.localeCompare(b.name,"en",{numeric:true}));
+    current = groups.get(old) || teams.find(t=>waiting(t).length) || teams[0];
+  }
+  replaceRoster(people);
   function node(tag, cls, text) {
     const element = document.createElement(tag);
     if (cls) element.className = cls;
@@ -196,24 +202,32 @@
       clearTimeout(timer);
     }
   }
+  let failures = 0, timer;
   async function sync() {
     if (saving || syncing || document.hidden) return;
     const ticket = generation;
     syncing = true;
     refresh.disabled = true;
     try {
-      const data = await server(form.action + "?status=1");
+      const data = await server(form.action + "?status=1&roster=" + encodeURIComponent(rosterRevision||""));
       if (ticket !== generation) return;
       if (String(data.checkpoint) !== checkpoint) {
         open = false; controls();
         return announce("The checkpoint changed. Reload the roster before continuing.","error");
       }
+      const changedRoster = !!data.people;
+      if (changedRoster) {
+        const before = selected.size;
+        replaceRoster(data.people);
+        rosterRevision = data.roster_revision;
+        if (before > selected.size) announce("Some selections were removed from the roster. Review before saving.","error");
+      }
       const arrived = new Set(data.present.filter(id => index.has(id)));
       const changed = present.size !== arrived.size || [...arrived].some(id => !present.has(id));
       const gateChanged = open !== data.open;
       open = data.open;
-      updated();
-      if (changed || gateChanged) {
+      failures = 0; updated();
+      if (changed || gateChanged || changedRoster) {
         const before = selected.size;
         present.clear();
         arrived.forEach(id => { present.add(id); selected.delete(id); });
@@ -227,6 +241,7 @@
         render();
       }
     } catch {
+      failures++;
       if (ticket === generation) byId("desk-updated").textContent = "Sync paused · Retry";
     } finally { syncing = false; refresh.disabled = saving; }
   }
@@ -254,6 +269,10 @@
   document.addEventListener("visibilitychange",sync);
   window.addEventListener("online",sync);
   window.addEventListener("offline",() => { byId("desk-updated").textContent = "Offline · Retry"; });
-  setInterval(sync,15000);
+  async function tick() {
+    await sync();
+    timer = setTimeout(tick,Math.min(90000,10000*2**Math.min(failures,3))*(0.85+Math.random()*0.3));
+  }
+  timer = setTimeout(tick,10000);
   render(); updated();
 })();

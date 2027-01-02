@@ -10,7 +10,6 @@ import threading
 import time
 import venv
 import webbrowser
-from getpass import getpass
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
@@ -44,38 +43,9 @@ def local_environment(empty=False):
     return env
 
 
-def run(*args, empty=False, mail=None):
+def run(*args, empty=False):
     env = local_environment(empty)
-    if mail:
-        env.update(mail)
     subprocess.run([str(PYTHON), *args], cwd=BASE, env=env, check=True)
-
-
-def mail_settings():
-    """Pass credentials only to the event server. Never save them to disk."""
-    print("Team login email setup. Enter the organiser's SMTP details.")
-    host = os.getenv("SHASTHRA_SMTP_HOST") or input("SMTP server, e.g. smtp.gmail.com > ").strip()
-    port = (
-        os.getenv("SHASTHRA_SMTP_PORT")
-        or input("Port [587 for STARTTLS, 465 for SSL] > ").strip()
-        or "587"
-    )
-    user = os.getenv("SHASTHRA_SMTP_USER") or input("SMTP username or email > ").strip()
-    sender = os.getenv("SHASTHRA_FROM_EMAIL") or (
-        user if "@" in user else input("Sender email > ").strip()
-    )
-    if not host or port not in ("587", "465") or not user or "@" not in sender:
-        raise SystemExit("Provide the SMTP server, port 587 or 465, account and sender email.")
-    password = os.getenv("SHASTHRA_SMTP_PASSWORD") or getpass("SMTP app password (hidden) > ")
-    if not password:
-        raise SystemExit("A sender app password is required for email.")
-    return dict(
-        SHASTHRA_SMTP_HOST=host,
-        SHASTHRA_SMTP_PORT=port,
-        SHASTHRA_SMTP_USER=user,
-        SHASTHRA_FROM_EMAIL=sender,
-        SHASTHRA_SMTP_PASSWORD=password,
-    )
 
 
 def install():
@@ -112,12 +82,7 @@ def main():
     parser.add_argument(
         "--empty", action="store_true", help="Use a separate event without sample records."
     )
-    parser.add_argument(
-        "--email", action="store_true", help="Prompt for SMTP details for a real event."
-    )
     opts = parser.parse_args()
-    if opts.email and not opts.empty:
-        parser.error("--email requires --empty. Demo email is disabled.")
     if sys.version_info < (3, 10):
         raise SystemExit("Install Python 3.10 or newer. Python 3.12 is recommended.")
     install()
@@ -133,7 +98,6 @@ def main():
         except OSError:
             raise SystemExit("Port unavailable. Try: python start_demo.py --port 8001") from None
     run("manage.py", "setup_owner", empty=opts.empty)
-    mail = mail_settings() if opts.email else None
     print(f"Open http://localhost:{opts.port}/ in your browser. Stop with Ctrl+C.", flush=True)
     if not opts.no_browser:
         threading.Thread(target=open_when_ready, args=(opts.port,), daemon=True).start()
@@ -143,7 +107,6 @@ def main():
         f"127.0.0.1:{opts.port}",
         "--noreload",
         empty=opts.empty,
-        mail=mail,
     )
 
 

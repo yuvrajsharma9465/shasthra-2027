@@ -24,23 +24,49 @@
           <a class="entry" href="{% url 'sign_in' 'staff' %}"><span class="sigil">{% icon "shield-check" 25 %}</span>
             <span class="grow"><strong>Organising committee</strong><small>Admin, coordinator, mentor and judge</small></span>{% icon 'arrow-up-right' 21 %}</a>
         </div>
-      {% elif kind == 'activate' %}
-        <h2>Activate your team</h2>
-        <p class="intro">Choose the password your team will use to sign in as <strong>{{ team.name }}</strong>.</p>
-        <form method="post" class="stack">{% csrf_token %}{{ form.as_p }}<button class="btn primary">Set password and sign in {% icon 'arrow-right' 17 %}</button></form>
       {% elif kind == 'join' %}
-        <h2>Register a team</h2>
-        {% if event.registration_open %}<p class="intro">{% if email_enabled %}We’ll email the team lead your username and a temporary password. Check the address before registering.{% else %}Save the private Team ID shown after registration. Email delivery is off.{% endif %}</p>
-        <form method="post" class="stack">{% csrf_token %}{{ form.as_p }}<button class="btn primary">Create my team {% icon 'arrow-right' 17 %}</button></form>
-        {% else %}<p class="intro">Registration is closed. Existing teams can still sign in.</p>{% endif %}
+        {% if not event.registration_open %}
+          <h2>Registration is closed</h2><p class="intro">Existing teams can still sign in.</p>
+        {% elif not leader_email %}
+          <p class="join-step">Step 1 of 2 · Team lead</p>
+          <h2>Register a team</h2>
+          <p class="intro">Choose the team lead’s Google account. We’ll use its email for this team and connect Google sign-in.</p>
+          {% if google_id %}
+            {% include "google.html" %}
+            <p class="join-note">Next, choose a username and password to share with your teammates. Keep your Google password private.</p>
+          {% else %}
+            <p class="notice" role="status">Google sign-in is not configured. Ask the organiser to enable it in Event settings.</p>
+          {% endif %}
+        {% else %}
+          <p class="join-step">Step 2 of 2 · Team details</p>
+          <h2>Create your team</h2>
+          <form method="post" class="leader-account">{% csrf_token %}
+            <div><small>Team lead · Google</small><strong>{{ leader_email }}</strong></div>
+            <button class="textlink" name="change_account" value="1" type="submit">Switch account</button>
+          </form>
+          <form method="post" class="stack join-details">{% csrf_token %}
+            <input type="hidden" name="registration_proof" value="{{ registration_proof }}">
+            {{ form.non_field_errors }}
+            {% for field in form %}
+              {% if field.name == 'username' %}<div class="join-section"><h3>Team login</h3><small>Share these credentials privately with members. Keep your personal Google password separate.</small></div>{% endif %}
+              <div class="entry-field field-{{ field.name }}">{{ field.label_tag }}{{ field }}{{ field.errors }}
+              {% if field.help_text %}<small class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}</div>
+            {% endfor %}
+            <button class="btn primary">Create my team {% icon 'arrow-right' 17 %}</button>
+          </form>
+        {% endif %}
         <a class="textlink secondary-auth" href="{% url 'sign_in' 'team' %}">Already registered? Sign in</a>
       {% else %}
         <h2>{% if kind == 'team' %}Participant login{% else %}Staff login{% endif %}</h2>
-        <p class="intro">{% if kind == 'team' %}Use your team name and private Team ID or the temporary password from your email.{% else %}Sign in with the account assigned by your organiser.{% endif %}</p>
+        <p class="intro">{% if kind == 'team' %}Members use the team username and password. Leads can also sign in with Google. Older teams can keep using their team name.{% else %}Judges, mentors and coordinators can use the Google account approved by their organiser.{% endif %}</p>
+        {% if kind == 'staff' and google_id %}
+          {% include "google.html" %}
+          <div class="staff-separator">or use a staff password</div>
+        {% endif %}
         <form method="post" class="stack">{% csrf_token %}{{ form.as_p }}
           <button class="btn primary">Sign in {% icon 'arrow-right' 18 %}</button>
         </form>
-        {% include "google.html" %}
+        {% if kind == 'team' or not google_id %}{% include "google.html" %}{% endif %}
         {% if kind == 'team' %}<a class="textlink secondary-auth" href="{% url 'join' %}">Register a new team</a>{% endif %}
       {% endif %}
     </section>

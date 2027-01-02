@@ -24,7 +24,7 @@
       range.selectNodeContents(secret);
       window.getSelection().removeAllRanges();
       window.getSelection().addRange(range);
-      event.target.textContent = "ID selected";
+      event.target.textContent = "Password selected";
     }
   });
   document.querySelectorAll("input[type=password]").forEach((field) => {

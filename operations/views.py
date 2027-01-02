@@ -1,9 +1,8 @@
-import base64
 import csv
 import io
 
-import qrcode
 from django.contrib import messages
+from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import DatabaseError, IntegrityError, transaction
@@ -12,12 +11,11 @@ from django.db.models.functions import TruncHour
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.debug import sensitive_post_parameters
-from django.views.decorators.http import require_http_methods, require_POST
-from qrcode.image.pure import PyPNGImage
+from django.views.decorators.http import require_http_methods
 
 from .access import staff
 from .forms import ManualForm, PersonForm, ScoreForm, TeamForm
+from .live import digest
 from .models import (
     Assignment,
     Attendance,
@@ -28,17 +26,14 @@ from .models import (
     Participant,
     Team,
 )
-from .portals import create_team_user
 from .services import (
     MAX_ROLL_CALL,
     check_in,
     import_roster,
-    issue_badge,
     log,
     mark_present,
     save_scores,
 )
-from .team_mail import mail_enabled, send_invitation, set_invitation
 
 
 def page(request, template, title, nav, **data):
@@ -141,16 +136,15 @@ def dashboard(request):
             percent=round(done * 100 / n) if n else 0,
             rows=work,
         )
-    visits = request.gate.visits.filter(participant__event=m.event)
+    visits = request.gate.visits.filter(
+        participant__event=m.event, participant__deleted_at__isnull=True
+    )
     n = Participant.objects.filter(event=m.event).count()
     present = visits.count()
     team_count = teams.count()
-    # Fetch both recent lists so switching method never hides an older manual check-in.
-    ordered = visits.select_related("participant", "participant__team").order_by(
-        "-arrived_at", "-pk"
+    recent = list(
+        visits.select_related("participant", "participant__team").order_by("-arrived_at", "-pk")[:6]
     )
-    recent = [*ordered.filter(method="qr")[:6], *ordered.filter(method="manual")[:6]]
-    recent.sort(key=lambda row: (row.arrived_at, row.pk), reverse=True)
     context = dict(
         n=n,
         present=present,
@@ -163,10 +157,6 @@ def dashboard(request):
     )
     if m.role == "admin":
         context["ranked"] = results(m)[:5]
-        context["email_enabled"] = mail_enabled(m.event)
-        context["attention"] = teams.filter(
-            Q(mail_status=Team.MailStatus.FAILED) | Q(temporary_until__lte=timezone.now())
-        ).count()
         context["project_percent"] = (
             round(100 * context["projects"] / team_count) if team_count else 0
         )
@@ -214,6 +204,7 @@ def people(request):
 
 @staff("admin")
 @require_http_methods(["GET", "POST"])
+@transaction.atomic
 def edit_record(request, kind, pk=None):
     event = request.member.event
     if kind == "team":
@@ -221,36 +212,38 @@ def edit_record(request, kind, pk=None):
         form = TeamForm(
             request.POST if request.method == "POST" else None,
             instance=item,
-            invite=mail_enabled(event),
         )
         nav = "teams"
     else:
         item = (
-            get_object_or_404(Participant, event=event, pk=pk) if pk else Participant(event=event)
+            get_object_or_404(
+                Participant.objects.select_for_update()
+                if request.method == "POST"
+                else Participant.objects.all(),
+                event=event,
+                pk=pk,
+            )
+            if pk
+            else Participant(event=event)
         )
+        selected = request.GET.get("team", "")
+        if not pk and selected.isascii() and selected.isdigit() and len(selected) <= 18:
+            item.team = get_object_or_404(Team, event=event, pk=selected)
         form = PersonForm(event, request.POST if request.method == "POST" else None, instance=item)
         nav = "people"
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
                 form.save()
-                address = form.cleaned_data.get("lead_email")
-                if address:
-                    password = create_team_user(item, address)
-                    set_invitation(item, True)
                 log(request.member, ("Updated " if pk else "Added ") + kind, item)
-            if address:
-                if not send_invitation(item, password):
-                    messages.error(
-                        request,
-                        "Team saved. Check the email address and mail settings, then send a new temporary password.",
-                    )
-                    return redirect("team_access", pk=item.pk)
-                messages.success(
-                    request, f"{item.name} saved. Temporary password sent to {address}."
-                )
-            else:
-                messages.success(request, f"{item.name} saved.")
+            if kind == "participant":
+                from .member_actions import refresh_roster
+
+                refresh_roster(request.gate)
+                if not pk and selected and str(item.team_id) == selected:
+                    messages.success(request, f"{item.name} added to the team.")
+                    return redirect("team", pk=item.team_id)
+            messages.success(request, f"{item.name} saved.")
             return redirect(nav)
         except IntegrityError:
             form.add_error(None, "That team name or registration ID already exists.")
@@ -270,23 +263,12 @@ def upload(request):
         except IntegrityError:
             messages.error(request, "Roster conflict. No rows were imported.")
         else:
+            from .member_actions import refresh_roster
+
+            refresh_roster(request.gate)
             messages.success(request, f"Imported {count:,} participants.")
             return redirect("people")
     return page(request, "upload", "Import roster", "people")
-
-
-@staff("admin")
-@require_http_methods(["GET", "POST"])
-def badge(request, pk):
-    person = get_object_or_404(Participant, event=request.member.event, pk=pk)
-    badge_png = None
-    if request.method == "POST":
-        token = issue_badge(request.member, person.id)
-        qr = qrcode.make(token, image_factory=PyPNGImage, border=4, box_size=16)
-        stream = io.BytesIO()
-        qr.save(stream)
-        badge_png = base64.b64encode(stream.getvalue()).decode("ascii")
-    return page(request, "badge", "Participant badge", "people", person=person, badge_png=badge_png)
 
 
 @staff("coordinator")
@@ -313,52 +295,47 @@ def roll_call(request):
             )
         return JsonResponse({"added": added, "existing": existing})
 
-    if request.GET.get("status") == "1":
-        present = gate.visits.filter(participant__event=request.member.event).values_list(
-            "participant_id", flat=True
+    roster_key = f"desk-roster:{request.member.event_id}:{gate.pk}"
+    snapshot = cache.get(roster_key)
+    if snapshot is None or request.GET.get("status") != "1":
+        people = list(
+            roster(request)
+            .order_by("team__name", "registration")
+            .values(
+                "id",
+                "registration",
+                "name",
+                "team_id",
+                "team__name",
+            )
         )
-        return JsonResponse({"checkpoint": gate.pk, "present": list(present), "open": gate.is_open})
-
-    people = (
-        roster(request)
-        .order_by("team__name", "registration")
-        .values("id", "registration", "name", "team_id", "team__name", "present")
+        snapshot = (digest(people), people)
+        cache.set(roster_key, snapshot, 5)
+    roster_revision, people = snapshot
+    present = list(
+        gate.visits.filter(
+            participant__event=request.member.event, participant__deleted_at__isnull=True
+        ).values_list("participant_id", flat=True)
     )
+    if request.GET.get("status") == "1":
+        result = {
+            "checkpoint": gate.pk,
+            "present": present,
+            "open": gate.is_open,
+            "roster_revision": roster_revision,
+        }
+        if request.GET.get("roster") != roster_revision:
+            result["people"] = people
+        return JsonResponse(result)
+    present_ids = set(present)
     return page(
         request,
         "roll_call",
         "Manual attendance",
         "roll_call",
-        attendees=list(people),
+        attendees=[dict(p, present=p["id"] in present_ids) for p in people],
+        roster_revision=roster_revision,
         batch_limit=MAX_ROLL_CALL,
-    )
-
-
-@staff("coordinator")
-def scanner(request):
-    return page(request, "scanner", "Scan QR badge", "scan")
-
-
-@sensitive_post_parameters("token")
-@staff("coordinator")
-@require_POST
-def scan(request):
-    try:
-        visit, new = check_in(request.member, request.gate, token=request.POST.get("token", ""))
-    except ValidationError as exc:
-        return JsonResponse({"error": exc.messages[0]}, status=400)
-    except DatabaseError:
-        return JsonResponse(
-            {"error": "Database unavailable. Retry or use the paper roster."}, status=503
-        )
-    return JsonResponse(
-        {
-            "new": new,
-            "name": visit.participant.name,
-            "id": visit.participant.registration,
-            "time": timezone.localtime(visit.arrived_at).strftime("%H:%M"),
-        },
-        status=201 if new else 200,
     )
 
 
@@ -404,7 +381,12 @@ def attendance(request):
 @staff("admin", "judge", "mentor")
 def teams(request):
     q = request.GET.get("q", "").strip()[:100]
-    items = team_list(request).annotate(size=Count("members"))
+    items = team_list(request).annotate(
+        size=Count(
+            "members",
+            filter=Q(members__deleted_at__isnull=True, members__event=request.member.event),
+        )
+    )
     project_filter = request.GET.get("projects", "")
     if project_filter == "submitted":
         items = items.exclude(project="")
@@ -451,6 +433,7 @@ def team(request, pk):
             if not person:
                 raise PermissionDenied
             with transaction.atomic():
+                person = get_object_or_404(available.select_for_update(of=("self",)), pk=person.pk)
                 Assignment.objects.update_or_create(
                     team=item, staff=person, defaults={"active": True}
                 )

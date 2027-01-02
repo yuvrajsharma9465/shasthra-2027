@@ -1,0 +1,42 @@
+# Place in Nginx's http context. Only for a Cloudflare Tunnel on the SAME host.
+# Force HTTPS at Cloudflare before connecting the tunnel to localhost:8080.
+# Do not expose 8080, 8101, 8102, 8103 or Redis publicly.
+limit_conn_zone $server_name zone=portal_total:10m;
+limit_req_zone $http_cf_connecting_ip zone=auth_client:10m rate=30r/s;
+upstream portal_read { server 127.0.0.1:8101; }
+upstream portal_auth { server 127.0.0.1:8102; }
+upstream portal_attendance { server 127.0.0.1:8103; }
+server {
+    listen 127.0.0.1:8080;
+    server_name portal.example.org;
+    limit_conn portal_total 160;
+    limit_conn_status 503;
+    limit_req_status 429;
+    client_max_body_size 256k;
+    client_body_timeout 10s;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 25s;
+    proxy_send_timeout 25s;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto https;
+    # Only a trusted local cloudflared connector can reach this listening port.
+    proxy_set_header X-Real-IP $http_cf_connecting_ip;
+    proxy_set_header X-Forwarded-For "";
+    location ^~ /static/ {
+        proxy_pass http://portal_read;
+    }
+    location ~ ^/(login|register|google|activate-team|manage/login)(/|$) {
+        limit_req zone=auth_client burst=90 nodelay;
+        proxy_pass http://portal_auth;
+    }
+    location ~ ^/(attendance/|participants/[0-9]+/check-in/) {
+        proxy_pass http://portal_attendance;
+    }
+    location = /participants/import/ {
+        client_max_body_size 2100k;
+        proxy_pass http://portal_read;
+    }
+    location / {
+        proxy_pass http://portal_read;
+    }
+}

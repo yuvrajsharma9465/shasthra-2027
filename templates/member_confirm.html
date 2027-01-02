@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load ui %}
+{% block content %}
+<section class="card narrow pad member-confirm">
+  <div class="member-target"><span class="tile t1">{% icon "users" 22 %}</span>
+    <div><h2>{{ person_name }}</h2><span class="sub">{{ description }}</span></div>
+  </div>
+  {% if restore %}
+    {% if kind == "staff" %}
+    <p>Restore this staff member to their previous role. Previously enabled accounts can sign in again. Reassign teams separately.</p>
+    {% else %}
+    <p>Return this participant to the roster with their original registration ID and attendance. The current team password stays the same.</p>
+    {% endif %}
+  {% elif kind == "staff" %}
+    <p>This ends access to this event and removes team assignments. Past attendance, reviews and scores stay on record.</p>
+    <p class="muted">You can restore this role from Deleted staff.</p>
+  {% else %}
+    <p>This removes the participant from the roster and check-in list. Existing attendance stays in the history.</p>
+    <p class="muted">You can restore this entry from Deleted participants.</p>
+  {% endif %}
+  <form method="post" class="stack">
+    {% csrf_token %}<input type="hidden" name="proof" value="{{ proof }}">
+    {% if team.login_user_id and not restore %}
+    <div class="shared-warning">
+      <strong>Shared team login</strong>
+      <p>Anyone who knows the shared password can still sign in until you reset it.</p>
+      <label><input type="checkbox" name="rotate" value="yes">Reset the team password and sign out all team members</label>
+      <p>The new password is shown once. The lead’s Google login stays linked. Manage it under <a class="textlink" href="{% url 'team_access' team.pk %}">Team access</a>.</p>
+    </div>
+    {% endif %}
+    <div class="actions">
+      <button type="submit" class="btn {% if restore %}primary{% else %}confirm-remove{% endif %}">{{ title }}</button>
+      <a class="btn" href="{% if restore %}{% url 'deleted_members' kind %}{% else %}{% url nav %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

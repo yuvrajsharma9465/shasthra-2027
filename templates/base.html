@@ -14,14 +14,14 @@
   <script src="{% static 'overview.js' %}?v=S27p10" defer></script>
   {% endif %}
   <link rel="stylesheet" href="{% static 'portal.css' %}?v=S27p10">
-  {% if member or my_team %}<link rel="stylesheet" href="{% static 'interior.css' %}?v=S27p10">{% endif %}
-  <script src="{% static 'portal.js' %}?v=S27p10" defer></script>
+  {% if member or my_team %}<link rel="stylesheet" href="{% static 'interior.css' %}?v=S27p10"><link rel="stylesheet" href="{% static 'live.css' %}"><script src="{% static 'live.js' %}" defer></script>{% endif %}
+  <script src="{% static 'portal.js' %}?v=leader1" defer></script>
   {% if nav == "roll_call" %}<link rel="stylesheet" href="{% static 'roll_call.css' %}?v=S27m1">{% endif %}
-  <link rel="stylesheet" href="{% static 'night.css' %}?v=S27p10">
+  <link rel="stylesheet" href="{% static 'night.css' %}?v=members1">
 </head>
 <body class="{% if member or my_team %}inside{% else %}outside{% endif %}">
 {% if member or my_team %}
-<div class="shell" data-role="{{ member.role|default:'participant' }}">
+<div class="shell" data-live-url="{% url 'live_status' %}" data-live-auto="{% if nav == 'home' or nav == 'workspace' or request.resolver_match.url_name == 'people' or request.resolver_match.url_name == 'teams' or nav == 'attendance' or nav == 'results' or nav == 'audit' or request.resolver_match.url_name == 'accounts' %}yes{% else %}no{% endif %}" data-role="{{ member.role|default:'participant' }}">
   <aside id="sidebar">
     <div class="side-top">{% include "brand.html" %}<button type="button" class="mobile plain" id="close" aria-label="Close navigation">{% icon "x" %}</button></div>
     <nav aria-label="Main">
@@ -48,7 +48,7 @@
       <a href="{% url 'settings' %}" {% if nav == 'settings' %}aria-current="page"{% endif %}>{% icon 'panels-top-left' %}Event settings</a>
       <a href="{% url 'audit' %}" {% if nav == "audit" %}aria-current="page"{% endif %}>{% icon "file-clock" %}Activity log</a>
       {% elif member.role == "coordinator" %}
-      <a href="{% url 'scanner' %}" {% if nav == "scan" %}aria-current="page"{% endif %}>{% icon "scan-line" %}Scan QR badge</a>
+      
       {% endif %}
       {% endif %}
       <p class="smallcaps account-label">Account</p>
@@ -71,9 +71,12 @@
         <kbd>Ctrl K</kbd>
         {% if member.role == 'admin' or member.role == 'coordinator' %}<div id="quick-list" aria-label="Matching participants" hidden></div><span id="search-status" class="sr" role="status"></span>{% endif %}
       </form>{% endif %}</div>
-      <div class="row"><span class="sub today">{% icon "calendar-days" 16 %} {% now "D, j M Y" %}</span><span class="pill {% if gate.is_open %}green{% endif %}"><i></i>{% if gate.is_open %}Check-in open{% else %}Check-in closed{% endif %}</span></div>
+      <div class="row"><span id="live-indicator" class="live-state" role="status">Connecting</span><span class="sub today">{% icon "calendar-days" 16 %} {% now "D, j M Y" %}</span><span class="pill {% if gate.is_open %}green{% endif %}"><i></i>{% if gate.is_open %}Check-in open{% else %}Check-in closed{% endif %}</span></div>
     </header>
     <div class="content">
+      <div id="live-announcement" class="notice" role="status" {% if not live_state.announcement %}hidden{% endif %}>{{ live_state.announcement }}</div>
+      <div id="live-update" class="notice live-update" role="status" hidden>New information is available. <button type="button" class="btn" id="live-reload">Refresh view</button></div>
+      {{ live_state|json_script:"live-initial" }}
       {% if messages %}{% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
       <div class="heading {% if nav == 'home' or nav == 'workspace' %}hero-head{% endif %}">
         {% if nav == 'home' and member.role == 'admin' %}<canvas id="globe" aria-hidden="true"></canvas>

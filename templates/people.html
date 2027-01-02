@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% load ui %}
 {% block actions %}
-{% if member.role == "admin" %}<a class="btn" href="{% url 'upload' %}">{% icon "upload" 16 %} Import CSV</a><a class="btn primary" href="{% url 'add_person' %}">{% icon "plus" 16 %} Add participant</a>
-{% else %}<a class="btn" href="{% url 'export' 'paper' %}">{% icon "download" 16 %} Paper roster</a><a class="btn" href="{% url 'scanner' %}">{% icon "scan-line" %} Scan QR</a><a class="btn primary" href="{% url 'roll_call' %}">{% icon 'user-round-check' 17 %} Manual attendance</a>{% endif %}
+{% if member.role == "admin" %}<a class="btn" href="{% url 'deleted_members' 'participant' %}">Deleted participants</a><a class="btn" href="{% url 'upload' %}">{% icon "upload" 16 %} Import CSV</a><a class="btn primary" href="{% url 'add_person' %}">{% icon "plus" 16 %} Add participant</a>
+{% else %}<a class="btn" href="{% url 'export' 'paper' %}">{% icon "download" 16 %} Paper roster</a><a class="btn primary" href="{% url 'roll_call' %}">{% icon 'user-round-check' 17 %} Manual attendance</a>{% endif %}
 {% endblock %}
 {% block content %}
 <article class="card">
@@ -12,6 +12,6 @@
 <tbody>{% for person in rows %}
 <tr><td><div class="row">{% include "avatar.html" %}<strong>{{ person.name }}</strong></div></td><td>{{ person.registration }}</td><td>{{ person.team|default:"Unassigned" }}</td>
 <td>{% if person.present %}<span class="pill green"><i></i> Checked in</span>{% else %}<span class="pill"><i></i> Waiting</span>{% endif %}</td>
-<td>{% if member.role == "admin" %}<div class="row"><a class="textlink" href="{% url 'edit_person' person.pk %}">Edit</a><a class="textlink" href="{% url 'badge' person.pk %}">{% icon "qr-code" 16 %} Badge</a></div>{% elif not person.present %}<a class="textlink" href="{% url 'manual' person.pk %}">Check in {% icon "arrow-right" 15 %}</a>{% else %}Complete{% endif %}</td></tr>
+<td>{% if member.role == "admin" %}<div class="row"><a class="textlink" href="{% url 'edit_person' person.pk %}">Edit</a><a class="textlink delete-link" aria-label="Delete {{ person.name }}" href="{% url 'member_action' 'participant' person.pk 'delete' %}">Delete</a></div>{% elif not person.present %}<a class="textlink" href="{% url 'manual' person.pk %}">Check in {% icon "arrow-right" 15 %}</a>{% else %}Complete{% endif %}</td></tr>
 {% empty %}<tr><td class="empty" colspan="5">No matching participants.</td></tr>{% endfor %}</tbody></table></div>{% include 'pager.html' %}</article>
 {% endblock %}

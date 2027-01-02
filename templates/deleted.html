@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load ui %}
+{% block actions %}<a href="{% url nav %}" class="btn">{% icon 'arrow-left' 16 %} {% if kind == 'staff' %}Staff{% else %}Participants{% endif %}</a>{% endblock %}
+{% block content %}
+<article class="card">
+  <form class="toolbar" method="get">
+    <label class="search">{% icon 'search' 17 %}<input name="q" value="{{ q }}" aria-label="Search deleted entries" placeholder="{% if kind == 'staff' %}Search name or email{% else %}Search name, ID or team{% endif %}"></label>
+    <button class="btn">Search</button>{% if q %}<a class="textlink" href="{% url 'deleted_members' kind %}">Clear</a>{% endif %}
+  </form>
+  <div class="scroll"><table>
+    <thead><tr><th>Member</th><th>{% if kind == 'staff' %}Role{% else %}Team{% endif %}</th><th>Deleted (IST)</th><th>Action</th></tr></thead>
+    <tbody>{% for item in rows %}<tr>
+      {% if kind == 'staff' %}<td><strong>{{ item.user.get_full_name|default:item.user.username }}</strong><small>{{ item.user.email|default:item.user.username }}</small></td><td>{{ item.get_role_display }}</td>
+      {% else %}<td><strong>{{ item.name }}</strong><small>{{ item.registration }}</small></td><td>{{ item.team|default:"Unassigned" }}</td>{% endif %}
+      <td>{{ item.deleted_at|date:"d M Y, H:i" }}</td>
+      <td><a class="textlink" href="{% url 'member_action' kind item.pk 'restore' %}">Restore {% icon "arrow-right" 15 %}</a></td>
+    </tr>{% empty %}<tr><td class="empty" colspan="4">{% if q %}No matching members.{% else %}No deleted entries.{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% include "pager.html" %}
+</article>
+{% endblock %}

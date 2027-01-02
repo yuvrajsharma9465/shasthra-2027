@@ -1,12 +1,12 @@
 {% extends "base.html" %}{% load ui static %}
 {% block actions %}
 <a class="btn" href="{% url 'export' 'paper' %}">{% icon "download" 16 %} Paper roster</a>
-<a class="btn" href="{% url 'scanner' %}">{% icon "scan-line" 17 %} Scan QR</a>
+
 {% endblock %}
 {% block content %}
 <noscript><div class="notice">Enable JavaScript for team selection or <a href="{% url 'people' %}">check in individual participants</a>.</div></noscript>
 {{ attendees|json_script:"attendance-list" }}
-<form id="roll-call" method="post" action="{% url 'roll_call' %}" data-limit="{{ batch_limit }}" data-open="{{ gate.is_open|yesno:'1,0' }}">
+<form id="roll-call" method="post" action="{% url 'roll_call' %}" data-limit="{{ batch_limit }}" data-roster="{{ roster_revision }}" data-open="{{ gate.is_open|yesno:'1,0' }}">
   {% csrf_token %}<input type="hidden" name="checkpoint" value="{{ gate.pk }}">
   <section class="card desk-summary" aria-label="Event attendance">
     <div class="desk-total"><span class="tile t2">{% icon "user-round-check" 23 %}</span>
@@ -51,4 +51,4 @@
   <p class="desk-help">Select only people you can verify. Choices stay selected across teams until you save. For a paper entry with an earlier time, use <a href="{% url 'people' %}?status=waiting" class="textlink">individual check-in</a>.</p>
 </form>
 {% endblock %}
-{% block extra %}<script src="{% static 'roll_call.js' %}?v=S27m1" defer></script>{% endblock %}
+{% block extra %}<script src="{% static 'roll_call.js' %}?v=S27m2" defer></script>{% endblock %}

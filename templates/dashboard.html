@@ -3,12 +3,11 @@
 <button class="btn refresh" type="button" title="Refresh overview" aria-label="Refresh overview" data-refresh>{% icon "refresh-cw" 16 %}</button>
 {% if member.role == "admin" %}<a class="btn" href="{% url 'export' 'attendance' %}">{% icon "download" 16 %} Export CSV</a>{% endif %}
 {% if member.role == "admin" %}<a class="btn primary" href="{% url 'add_person' %}">{% icon "plus" 17 %} Add participant</a>
-{% else %}<a class="btn" href="{% url 'scanner' %}">{% icon "scan-line" 16 %} Scan QR</a>
+{% else %}
 <a class="btn primary" href="{% url 'roll_call' %}">{% icon "user-round-check" 17 %} Manual attendance</a>{% endif %}
 {% endblock %}
 {% block content %}
 {% if member.role == 'admin' %}
-{% if attention %}<a class="mail-warning" href="{% url 'accounts' %}?role=participant&amp;delivery=attention">{% icon "circle-alert" 17 %} {{ attention }} team login{{ attention|pluralize }} need{{ attention|pluralize:"s," }} attention · Failed or expired email {% icon "arrow-right" 16 %}</a>{% endif %}
 <div class="metrics">
   <a class="card metric" href="{% url 'people' %}"><div class="row"><span class="tile">{% icon "users" %}</span>Participants</div><b>{{ n|intcomma }}</b>{% icon "arrow-up-right" 17 %}</a>
   <a class="card metric" href="{% url 'teams' %}"><div class="row"><span class="tile">{% icon "layers-3" %}</span>Teams</div><b>{{ teams|intcomma }}</b>{% icon "arrow-up-right" 17 %}</a>
@@ -69,16 +68,14 @@
   <article class="card">
     <div class="panel-head">
       <h2>Recent check-ins</h2>
-      <div class="seg" role="group" aria-label="Check-in method">
-        <button data-method="all" aria-pressed="true">All</button><button data-method="manual" aria-pressed="false">Manual</button><button data-method="qr" aria-pressed="false">QR</button>
-      </div>
+      
       <a class="textlink" href="{% url 'attendance' %}">View all {% icon "arrow-right" 15 %}</a>
     </div>
     <div class="scroll"><table><thead><tr><th>Participant</th><th>Team</th><th>Method</th><th>Time (IST)</th></tr></thead><tbody>
     {% for visit in recent %}
       <tr data-visit="{{ visit.method }}" {% if forloop.counter > 6 %}hidden{% endif %}>
         <td><a class="row person-link" href="{% url 'people' %}?q={{ visit.participant.registration|urlencode }}">{% include "avatar.html" with person=visit.participant %}<div><strong>{{ visit.participant.name }}</strong><small>{{ visit.participant.registration }}</small></div></a></td>
-        <td>{{ visit.participant.team|default:"Unassigned" }}</td><td><span class="pill {% if visit.method == 'qr' %}method-qr{% endif %}">{% if visit.method == 'qr' %}{% icon 'qr-code' 13 %}{% endif %}{{ visit.get_method_display }}</span></td>
+        <td>{{ visit.participant.team|default:"Unassigned" }}</td><td><span class="pill ">{{ visit.get_method_display }}</span></td>
         <td title="{{ visit.arrived_at|date:'j M Y' }}">{{ visit.arrived_at|date:"H:i" }}</td>
       </tr>
     {% endfor %}

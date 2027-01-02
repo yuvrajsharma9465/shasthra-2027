@@ -1,0 +1,45 @@
+# The public pooler endpoint and web client ID match the existing event.
+# Supply only the database password in Render's private environment field.
+services:
+  - type: keyvalue
+    name: shasthra-2027-cache
+    plan: free
+    region: singapore
+    ipAllowList: []
+    maxmemoryPolicy: noeviction
+  - type: web
+    name: shasthra-2027
+    runtime: python
+    region: singapore
+    branch: deploy-render
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: bash deploy/render-build.sh
+    startCommand: bash deploy/render-start.sh
+    healthCheckPath: /healthz/
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.render_settings
+      - key: SHASTHRA_DEBUG
+        value: "0"
+      - key: SHASTHRA_REDIS_URL
+        fromService:
+          type: keyvalue
+          name: shasthra-2027-cache
+          property: connectionString
+      - key: PGDATABASE
+        value: postgres
+      - key: PGHOST
+        value: aws-1-ap-south-1.pooler.supabase.com
+      - key: PGUSER
+        value: postgres.nsandcupxhmuayanzfba
+      - key: PGPORT
+        value: "6543"
+      - key: PGPASSWORD
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        value: 601262072012-fo5attsm9re39utqcavo00tbs8fkm5jl.apps.googleusercontent.com
+      - key: SHASTHRA_LIVE_SECONDS
+        value: "90"

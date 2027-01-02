@@ -30,7 +30,7 @@ from .models import (
     Participant,
     Team,
 )
-from .services import check_in, import_roster, issue_badge
+from .services import check_in, import_roster
 
 
 def fixture(obj):
@@ -72,7 +72,12 @@ class Workflows(TestCase):
         )
         strict = Client(enforce_csrf_checks=True)
         strict.force_login(self.coordinator.user)
-        self.assertEqual(strict.post(reverse("scan"), {"token": "dummy"}).status_code, 403)
+        self.assertEqual(
+            strict.post(
+                reverse("roll_call"), {"participant": self.person.pk, "checkpoint": self.gate.pk}
+            ).status_code,
+            403,
+        )
         self.assertEqual(self.client.post("/demo/admin/").status_code, 404)
         self.assertEqual(self.client.get("/logout/").status_code, 405)
 
@@ -82,7 +87,6 @@ class Workflows(TestCase):
             "people": {"admin", "coordinator"},
             "attendance": {"admin", "coordinator"},
             "teams": {"admin", "mentor", "judge"},
-            "scanner": {"coordinator"},
             "rankings": {"admin"},
             "audit": {"admin"},
             "upload": {"admin"},
@@ -118,13 +122,17 @@ class Workflows(TestCase):
     def test_overview_hourly_data(self):
         self.client.force_login(self.admin.user)
         Attendance.objects.create(
-            method="qr", participant=self.person, checkpoint=self.gate, operator=self.coordinator
+            method="manual",
+            reason="Test entry",
+            participant=self.person,
+            checkpoint=self.gate,
+            operator=self.coordinator,
         )
         overview = self.client.get(reverse("dashboard"))
         series = overview.context["chart"]
         self.assertEqual(len(series), 24)
         self.assertEqual(sum(item["count"] for item in series), 1)
-        self.assertContains(overview, 'data-visit="qr"')
+        self.assertContains(overview, 'data-visit="manual"')
         self.assertContains(overview, 'data-hours="24"')
 
     def test_scope(self):
@@ -137,7 +145,7 @@ class Workflows(TestCase):
         self.client.force_login(self.admin.user)
         self.assertNotContains(self.client.get("/participants/"), "Hidden")
         self.assertEqual(
-            self.client.post(reverse("badge", args=[self.outsider.id])).status_code, 404
+            self.client.post(reverse("edit_person", args=[self.outsider.id])).status_code, 404
         )
         self.client.force_login(self.coordinator.user)
         self.assertEqual(
@@ -156,42 +164,22 @@ class Workflows(TestCase):
         self.assertTrue(team.members.filter(registration="ABC").exists())
         self.assertContains(self.client.post(reverse("add_person"), data), "already exists")
 
-    def test_reissued_badge_and_duplicates(self):
-        self.client.force_login(self.admin.user)
-        badge = self.client.post(reverse("badge", args=[self.person.pk]))
-        self.assertContains(badge, "data:image/png;base64,iVBOR")
-        self.assertContains(badge, "Download QR")
-        old = issue_badge(self.admin, self.person.id)
-        token = issue_badge(self.admin, self.person.id)
-        self.assertNotEqual(token, old)
-        self.person.refresh_from_db()
-        self.assertNotEqual(self.person.badge_digest, token)
+    def test_removed_routes_and_manual_duplicate(self):
         self.client.force_login(self.coordinator.user)
-        for bad in [old, "", "xx"]:
-            self.assertEqual(self.client.post(reverse("scan"), {"token": bad}).status_code, 400)
-        for status in [201, 200]:
-            r = self.client.post(reverse("scan"), {"token": token})
-            self.assertEqual(r.status_code, status)
-            self.assertEqual(r.json()["new"], status == 201)
-        self.client.post(reverse("manual", args=[self.person.pk]), {"reason": "camera failed"})
+        for path in ["/attendance/scan/", "/scan/", f"/participants/{self.person.pk}/badge/"]:
+            self.assertEqual(self.client.post(path, {}).status_code, 404)
+        for _ in range(2):
+            self.client.post(
+                reverse("manual", args=[self.person.pk]), {"reason": "In-person check-in"}
+            )
         self.assertEqual(Attendance.objects.count(), 1)
         self.assertEqual(Audit.objects.filter(action__startswith="Checked").count(), 1)
-        self.assertEqual(Attendance.objects.get().method, "qr")
-        self.assertFalse(Audit.objects.filter(subject__contains=token).exists())
-
-    def test_post_only_and_role_on_scanner(self):
-        self.client.force_login(self.coordinator.user)
-        self.assertEqual(self.client.get(reverse("scan")).status_code, 405)
-        self.client.force_login(self.judge.user)
-        self.assertEqual(self.client.post(reverse("scan"), {"token": "x"}).status_code, 403)
-        self.assertEqual(Attendance.objects.count(), 0)
+        self.assertEqual(Attendance.objects.get().method, "manual")
 
     def test_reconcile_and_window(self):
-        token = issue_badge(self.admin, self.person.pk)
         self.gate.closes = timezone.now() - timedelta(minutes=5)
         self.gate.save()
         for kwargs in [
-            {"token": token},
             {"person_id": self.person.pk, "reason": ""},
             {"person_id": self.person.pk, "reason": "Outage", "arrived_at": timezone.now()},
         ]:
@@ -268,7 +256,6 @@ class LocalDemo(TestCase):
         overview = self.client.get(reverse("dashboard"))
         methods = [item.method for item in overview.context["recent"]]
         self.assertEqual(methods.count("manual"), 6)
-        self.assertEqual(methods.count("qr"), 6)
         page = self.client.get("/participants/?page=100")
         self.assertEqual(len(page.context["rows"]), 15)
         self.assertContains(page, "SH-1500")
@@ -279,21 +266,20 @@ class LocalDemo(TestCase):
 
 class Races(TransactionTestCase):
     @skipUnlessDBFeature("has_select_for_update")
-    def test_eight_simultaneous_scans(self):
+    def test_eight_simultaneous_manual_arrivals(self):
         fixture(self)
-        token = issue_badge(self.admin, self.person.pk)
         sync = Barrier(8, timeout=20)
 
-        def scan(_):
+        def arrive(_):
             try:
                 actor = Membership.objects.select_related("event").get(pk=self.coordinator.pk)
                 gate = Checkpoint.objects.select_related("event").get(pk=self.gate.pk)
                 sync.wait()
-                return check_in(actor, gate, token=token)[1]
+                return check_in(actor, gate, person_id=self.person.pk, reason="Manual")[1]
             finally:
                 connections.close_all()
 
         with ThreadPoolExecutor(max_workers=8) as pool:
-            self.assertEqual(sum(pool.map(scan, range(8))), 1)
+            self.assertEqual(sum(pool.map(arrive, range(8))), 1)
         self.assertEqual(Attendance.objects.count(), 1)
         self.assertEqual(Audit.objects.filter(action__startswith="Checked").count(), 1)

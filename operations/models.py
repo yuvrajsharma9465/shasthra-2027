@@ -16,13 +16,26 @@ class Event(models.Model):
     active = models.BooleanField(default=True)
     registration_open = models.BooleanField(default=True)
     submissions_open = models.BooleanField(default=True)
+    announcement = models.CharField(max_length=500, blank=True)
     google_client_id = models.CharField(max_length=250, blank=True)
 
     def __str__(self):
         return self.name
 
 
+class CurrentMembers(models.Manager):
+    """Roster and permission lookups exclude deleted entries by default."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at__isnull=True)
+
+
 class Membership(models.Model):
+    deleted_at = models.DateTimeField(null=True, editable=False)
+    access_version = models.UUIDField(null=True, editable=False)
+    objects = CurrentMembers()
+    all_objects = models.Manager()
+
     class Role(models.TextChoices):
         ADMIN = "admin", "Admin"
         COORDINATOR = "coordinator", "Coordinator"
@@ -70,6 +83,23 @@ class Team(models.Model):
         editable=False,
     )
 
+    @staticmethod
+    def login_prefix(event_id):
+        return f"s27login_{event_id}_"
+
+    @classmethod
+    def login_key(cls, event_id, username):
+        return cls.login_prefix(event_id) + username.lower()
+
+    @property
+    def shared_username(self):
+        if self.login_user_id and self.login_user.username.startswith(
+            self.login_prefix(self.event_id)
+        ):
+            return self.login_user.username.removeprefix(self.login_prefix(self.event_id))
+        return self.name
+
+    # Historical columns from 0003, retained for installed databases.
     class MailStatus(models.TextChoices):
         NONE = "", "Not emailed"
         PENDING = "pending", "Sending"
@@ -98,13 +128,16 @@ class Team(models.Model):
 
 
 class Participant(models.Model):
+    deleted_at = models.DateTimeField(null=True, editable=False)
+    objects = CurrentMembers()
+    all_objects = models.Manager()
+
     event = models.ForeignKey(Event, on_delete=models.CASCADE)
     team = models.ForeignKey(
         Team, on_delete=models.PROTECT, related_name="members", null=True, blank=True
     )
     registration = models.CharField(max_length=32)
     name = models.CharField(max_length=90)
-    badge_digest = models.CharField(max_length=64, unique=True, null=True, editable=False)
 
     class Meta:
         constraints = [
@@ -143,7 +176,9 @@ class Attendance(models.Model):
     participant = models.ForeignKey(Participant, on_delete=models.PROTECT, related_name="visits")
     checkpoint = models.ForeignKey(Checkpoint, on_delete=models.PROTECT, related_name="visits")
     operator = models.ForeignKey(Membership, on_delete=models.PROTECT)
-    method = models.CharField(max_length=10, choices=[("qr", "QR scan"), ("manual", "Manual")])
+    method = models.CharField(
+        max_length=10, choices=[("qr", "Historical check-in"), ("manual", "Manual")]
+    )
     reason = models.CharField(max_length=180, blank=True)
     arrived_at = models.DateTimeField(default=timezone.now)
     recorded_at = models.DateTimeField(auto_now_add=True)
@@ -220,3 +255,14 @@ class Audit(models.Model):
     action = models.CharField(max_length=80)
     subject = models.CharField(max_length=180)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+
+class MailJob(models.Model):
+    """Retired table from 0004. No worker or new jobs. Keep historical data intact."""
+
+    team = models.OneToOneField(Team, on_delete=models.CASCADE, related_name="mail_job")
+    payload = models.TextField(editable=False)
+    available_at = models.DateTimeField(default=timezone.now, db_index=True)
+    expires_at = models.DateTimeField()
+    claim = models.CharField(max_length=32, blank=True, default="")
+    attempts = models.PositiveSmallIntegerField(default=0)

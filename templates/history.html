@@ -3,7 +3,7 @@
 {% block content %}<article class="card"><div class="scroll"><table>
 {% if nav == 'attendance' %}
 <thead><tr><th>Participant</th><th>Method</th><th>Operator</th><th>Arrival (IST)</th><th>Reason</th></tr></thead>
-<tbody>{% for v in rows %}<tr><td><strong>{{ v.participant.name }}</strong><small>{{ v.participant.registration }}</small></td><td><span class="pill">{{ v.get_method_display }}</span></td><td>{{ v.operator.user.get_full_name|default:v.operator.user.username }}</td><td>{{ v.arrived_at|date:"d M, H:i" }}</td><td class="wrap">{{ v.reason|default:"—" }}</td></tr>{% empty %}<tr><td colspan="5">No attendance recorded.</td></tr>{% endfor %}</tbody>
+<tbody>{% for v in rows %}<tr><td><strong>{{ v.participant.name }}</strong><small>{{ v.participant.registration }}{% if v.participant.deleted_at %} · Removed from roster{% endif %}</small></td><td><span class="pill">{{ v.get_method_display }}</span></td><td>{{ v.operator.user.get_full_name|default:v.operator.user.username }}</td><td>{{ v.arrived_at|date:"d M, H:i" }}</td><td class="wrap">{{ v.reason|default:"—" }}</td></tr>{% empty %}<tr><td colspan="5">No attendance recorded.</td></tr>{% endfor %}</tbody>
 {% else %}
 <thead><tr><th>Time (IST)</th><th>Staff</th><th>Action</th><th>Details</th></tr></thead>
 <tbody>{% for v in rows %}<tr><td>{{ v.created_at|date:"d M, H:i" }}</td><td>{{ v.actor }}</td><td>{{ v.action }}</td><td class="wrap">{{ v.subject }}</td></tr>{% empty %}<tr><td colspan="4">No activity yet.</td></tr>{% endfor %}</tbody>

@@ -1,23 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="725" viewBox="0 0 1000 725" role="img" aria-labelledby="title desc">
-<title id="title">Shasthra 2027 system architecture</title><desc id="desc">Four staff roles access a secure web application with role authorization, five business modules, PostgreSQL, backups and monitoring.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#526783"/></marker><style>text{font-family:Arial,sans-serif;fill:#14253b;text-anchor:middle}.h{font-size:17px;font-weight:bold}.s{font-size:12px;fill:#43566e}.line{fill:none;stroke:#526783;stroke-width:2;marker-end:url(#arrow)}.plain{fill:none;stroke:#526783;stroke-width:2}</style></defs>
-<rect width="1000" height="725" rx="15" fill="#f5f8fc"/>
-<text x="500" y="35" font-size="25" font-weight="bold">Shasthra 2027 | System architecture</text><text x="500" y="58" class="s">Proposed modular Django application · 1,500 participant records · Design v0.1</text>
-<g fill="#e4ecff" stroke="#809bdc" stroke-width="1.5"><rect x="65" y="82" width="195" height="61" rx="10"/><rect x="290" y="82" width="195" height="61" rx="10"/><rect x="515" y="82" width="195" height="61" rx="10"/><rect x="740" y="82" width="195" height="61" rx="10"/></g>
-<g class="h"><text x="162.5" y="108">Admin</text><text x="387.5" y="108">Judge</text><text x="612.5" y="108">Mentor</text><text x="837.5" y="108">Coordinator</text></g><g class="s"><text x="162.5" y="127">Management</text><text x="387.5" y="127">Evaluation</text><text x="612.5" y="127">Team guidance</text><text x="837.5" y="127">Manual / QR check-in</text></g>
-<path class="plain" d="M162.5 143V161H837.5V143M387.5 143V161M612.5 143V161"/><path class="line" d="M500 161V185"/>
-<rect x="300" y="185" width="400" height="55" rx="10" fill="#dbeefc" stroke="#73a8d4"/><text x="500" y="207" class="h">HTTPS reverse proxy</text><text x="500" y="225" class="s">Web dashboard · TLS · request routing</text>
-<path class="line" d="M500 240V263"/>
-<rect x="25" y="263" width="950" height="240" rx="14" fill="#ffffff" stroke="#9bb2ca" stroke-dasharray="5 4"/><text x="126" y="286" class="s" font-weight="bold">DJANGO APPLICATION</text>
-<rect x="305" y="277" width="390" height="55" rx="9" fill="#d9f1e7" stroke="#6cae92"/><text x="500" y="299" class="h">WSGI application workers</text><text x="500" y="317" class="s">Authentication · role / object authorization</text>
-<path class="plain" d="M500 332V350H117V364M500 350H883V364M308 350V364M692 350V364"/><path class="line" d="M500 350V364"/>
-<g fill="#eee8fc" stroke="#ad99d2"><rect x="40" y="364" width="154" height="72" rx="8"/><rect x="231" y="364" width="154" height="72" rx="8"/><rect x="423" y="364" width="154" height="72" rx="8"/><rect x="615" y="364" width="154" height="72" rx="8"/><rect x="806" y="364" width="154" height="72" rx="8"/></g>
-<g class="h"><text x="117" y="391">Events</text><text x="308" y="391">Attendance</text><text x="500" y="391">Evaluation</text><text x="692" y="391">Mentoring</text><text x="883" y="391">Reports</text></g><g class="s"><text x="117" y="410">Roster / teams</text><text x="308" y="410">Manual / QR</text><text x="500" y="410">Rubric / scores</text><text x="692" y="410">Notes / progress</text><text x="883" y="410">Audit / exports</text></g>
-<path class="plain" d="M117 436V460H883V436M308 436V460M500 436V460M692 436V460"/><path class="line" d="M500 460V527"/>
-<text x="500" y="486" class="s">Transactions · validation · database constraints</text>
-<rect x="320" y="527" width="360" height="72" rx="11" fill="#fff0ce" stroke="#c7a34e"/><text x="500" y="553" class="h">PostgreSQL</text><text x="500" y="574" class="s">Users · events · attendance · scores · audit logs</text>
-<path class="line" d="M500 599V628"/><rect x="320" y="628" width="360" height="49" rx="9" fill="#e4e9ef" stroke="#9baabc"/><text x="500" y="658" class="h">Protected backups / restore</text>
-<rect x="735" y="527" width="230" height="72" rx="10" fill="#e4e9ef" stroke="#9baabc"/><text x="850" y="553" class="h">Health checks &amp; logs</text><text x="850" y="574" class="s">Monitor failures and latency</text><path class="line" stroke-dasharray="5 4" d="M695 305H978V507H850V527"/>
-<rect x="35" y="527" width="230" height="72" rx="10" fill="#fff" stroke="#9baabc"/><text x="150" y="553" class="h">Outage fallback</text><text x="150" y="574" class="s">Restricted roster / reconciliation</text><path class="line" stroke-dasharray="5 4" d="M265 563H320"/>
-<text x="500" y="705" class="s">Capacity and performance must be verified by testing before production.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="680" viewBox="0 0 1000 680" role="img" aria-labelledby="title">
+<title id="title">Shasthra 2027 production architecture</title>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" viewBox="0 0 8 8"><path d="M0 0L8 4L0 8Z" fill="#6b7b99"/></marker><style>text{font-family:Arial,sans-serif;fill:#18253d;text-anchor:middle}.h{font-size:19px;font-weight:bold}.s{font-size:14px;fill:#475971}.line{fill:none;stroke:#6b7b99;stroke-width:2;marker-end:url(#a)}</style></defs>
+<rect width="1000" height="680" rx="18" fill="#f5f7fc"/>
+<text class="h" x="500" y="33">Shasthra 2027 | Production architecture</text>
+<text class="s" x="500" y="55">Manual attendance · Scoped live updates · Target 1,500 participants</text>
+<rect x="75" y="76" width="850" height="58" rx="12" fill="#e7eaff" stroke="#9ea8da"/><text class="h" x="500" y="100">Participant · Admin · Coordinator · Mentor · Judge</text><text class="s" x="500" y="121">Authenticated browser sessions</text>
+<path class="line" d="M500 134V154"/>
+<rect x="275" y="154" width="450" height="58" rx="12" fill="#fff0d5" stroke="#d4b269"/><text class="h" x="500" y="178">Cloudflare HTTPS + private tunnel</text><text class="s" x="500" y="199">Static CDN · edge protection · no public origin</text>
+<path class="line" d="M500 212V232"/>
+<rect x="305" y="232" width="390" height="55" rx="12" fill="#d9e8fd" stroke="#87acd5"/><text class="h" x="500" y="254">Private Nginx router</text><text class="s" x="500" y="275">Bounded traffic pools</text>
+<path class="line" d="M500 287V304H183V321"/><path class="line" d="M500 287V321"/><path class="line" d="M500 304H817V321"/>
+<g stroke="#97afa7" fill="#d8efe7"><rect x="55" y="321" width="256" height="86" rx="12"/><rect x="372" y="321" width="256" height="86" rx="12"/><rect x="689" y="321" width="256" height="86" rx="12"/></g>
+<text class="h" x="183" y="351">Authentication</text><text class="s" x="183" y="374">Google sign-in · registration</text><text class="s" x="183" y="392">Session and account limits</text>
+<text class="h" x="500" y="351">Portal workers</text><text class="s" x="500" y="374">Links · reviews · live revisions</text><text class="s" x="500" y="392">Role isolation</text>
+<text class="h" x="817" y="351">Attendance workers</text><text class="s" x="817" y="374">Manual batch check-in</text><text class="s" x="817" y="392">Atomic duplicate protection</text>
+<path class="line" d="M183 407V431H500V452"/><path class="line" d="M500 407V452"/><path class="line" d="M817 407V431H500V452"/>
+<path class="line" stroke-dasharray="4 4" d="M183 431V452"/><path class="line" stroke-dasharray="4 4" d="M817 431V452"/>
+<rect x="53" y="452" width="260" height="75" rx="12" fill="#f1e5f8" stroke="#b39ac7"/><text class="h" x="183" y="481">Shared Redis</text><text class="s" x="183" y="504">Rate limits · cache · sessions</text>
+<rect x="372" y="452" width="256" height="75" rx="12" fill="#fff0d5" stroke="#d4b269"/><text class="h" x="500" y="481">Supabase PostgreSQL</text><text class="s" x="500" y="504">Pooler · authoritative records</text>
+<rect x="687" y="452" width="260" height="75" rx="12" fill="#e3e8f0" stroke="#a9b5c4"/><text class="h" x="817" y="481">Monitoring</text><text class="s" x="817" y="504">Errors · capacity · latency</text>
+<path class="line" d="M500 527V547H274V565"/><path class="line" d="M500 547H726V565"/>
+<rect x="126" y="565" width="296" height="66" rx="12" fill="#e3e8f0" stroke="#a9b5c4"/><text class="h" x="274" y="591">Protected backups</text><text class="s" x="274" y="614">Restore and paper fallback</text>
+<rect x="578" y="565" width="296" height="66" rx="12" fill="#d8efe7" stroke="#97afa7"/><text class="h" x="726" y="591">Team login records</text><text class="s" x="726" y="614">Google identity · password hash</text>
+<text class="s" x="500" y="661">Validate the deployment in staging before a public launch.</text>
 </svg>

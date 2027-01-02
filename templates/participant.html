@@ -6,12 +6,13 @@
     <h2 class="project">{{ item.project|default:"Submit your project" }}</h2>
     <p class="muted">{{ item.track }}{% if item.submitted_at %} · Updated {{ item.submitted_at|date:"j M, H:i" }} IST{% endif %}</p>
     {% include "project_links.html" %}
-    {% if not item.project %}<p>Share what your team built. Include a repository, demo link or file for your mentor and judge.</p>{% endif %}
+    {% if not item.project %}<p>Share what your team built. Add your GitHub repository link and give assigned reviewers access if it is private.</p>{% endif %}
     {% if graded %}<p>Scoring has started. Contact the organiser to request a correction.</p>
     {% elif gate.event.submissions_open %}<a class="btn primary submission-button" href="{% url 'project' item.pk %}">{% icon 'upload' 17 %}{% if item.project %}Update project{% else %}Submit project{% endif %}</a>
     {% else %}<p>Submissions are currently closed.</p>{% endif %}
   </section>
   <div class="stack">
+    <section class="card pad"><h2>Team login</h2><p>Username <strong>{{ item.shared_username }}</strong></p><small>Use your team password on the participant login page. Google sign-in belongs to the team lead.</small></section>
     <section class="card pad"><h2>Team members</h2>{% for person in participants %}<div class="person row">{% include 'avatar.html' %}<div><strong>{{ person.name }}</strong><small>{{ person.registration }}</small></div></div>{% endfor %}</section>
     <section class="card pad"><h2>Mentors</h2>{% for task in mentors %}<p>{{ task.staff.user.get_full_name|default:task.staff.user.username }}</p>{% empty %}<p>No mentor assigned yet.</p>{% endfor %}</section>
   </div>

@@ -1,3 +1,5 @@
+import secrets
+
 from django import forms
 from django.core.validators import URLValidator
 
@@ -17,17 +19,6 @@ class TeamForm(forms.ModelForm):
         validators=[URLValidator(schemes=["https", "http"])],
     )
 
-    def __init__(self, *args, invite=False, **kwargs):
-        super().__init__(*args, **kwargs)
-        if invite and not self.instance.pk:
-            self.fields["lead_email"] = forms.EmailField(
-                label="Team lead’s email (optional)",
-                max_length=254,
-                required=False,
-                help_text="Enter an address to email the team login immediately. Leave blank for a roster entry only.",
-            )
-            self.order_fields(["name", "track", "lead_email", "project", "submission"])
-
     def clean_name(self):
         name = self.cleaned_data["name"]
         if (
@@ -36,6 +27,15 @@ class TeamForm(forms.ModelForm):
             .exists()
         ):
             raise forms.ValidationError("That team name already exists.")
+        if (
+            Team.objects.filter(
+                event=self.instance.event,
+                login_user__username=Team.login_key(self.instance.event_id, name),
+            )
+            .exclude(pk=self.instance.pk)
+            .exists()
+        ):
+            raise forms.ValidationError("A team already uses that sign-in name.")
         return name
 
 
@@ -47,13 +47,22 @@ class PersonForm(forms.ModelForm):
     def __init__(self, event, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if not self.instance.pk:
+            self.fields["registration"].required = False
+            self.fields["registration"].help_text = "Leave blank to generate a registration ID."
             self.fields[
                 "team"
-            ].help_text = "Attendance records use one account per team. Send login details from Accounts & roles → Participant teams."
+            ].help_text = "Team members share one login. This adds a person to the roster."
         self.fields["team"].queryset = Team.objects.filter(event=event).order_by("name")
 
     def clean_registration(self):
-        return self.cleaned_data["registration"].upper()
+        value = self.cleaned_data["registration"].upper() or "SH-" + secrets.token_hex(6).upper()
+        if Participant.all_objects.filter(
+            event_id=self.instance.event_id, registration=value, deleted_at__isnull=False
+        ).exists():
+            raise forms.ValidationError(
+                "This ID is in Deleted participants. Restore the entry or choose a different ID."
+            )
+        return value
 
 
 class ScoreForm(forms.ModelForm):

@@ -24,4 +24,3 @@ htmlcov/
 *.zip
 .venv-*/
 .ruff_cache/
-*.sqlite3.bak

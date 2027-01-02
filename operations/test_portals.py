@@ -9,12 +9,17 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import Evaluation, GoogleIdentity, Membership, Team
+from .test_leader import GOOGLE, SECRET, proof, submit
 from .tests import fixture
 
 User = get_user_model()
 
 
-@override_settings(DEMO=False, PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
+@override_settings(
+    GOOGLE_CLIENT_ID=GOOGLE,
+    DEMO=False,
+    PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+)
 class PortalTests(TestCase):
     def setUp(self):
         fixture(self)
@@ -26,20 +31,11 @@ class PortalTests(TestCase):
         self.addCleanup(files.disable)
 
     def join(self):
-        response = self.client.post(
-            reverse("join"),
-            {
-                "name": "Open Circuit",
-                "track": "Education",
-                "captain": "Test lead",
-                "email": "team@example.com",
-                "members": "Member One\nMember Two",
-                "role": "admin",
-            },
-        )
-        self.assertEqual(response.status_code, 200)
+        proof(self.client)
+        response = submit(self.client, role="admin")
+        self.assertEqual(response.status_code, 302)
         team = Team.objects.get(name="Open Circuit")
-        secret = response.context["secret"]
+        secret = SECRET
         self.assertEqual(team.members.count(), 3)
         self.assertTrue(team.login_user.check_password(secret))
         self.assertFalse(team.login_user.is_staff)
@@ -75,7 +71,6 @@ class PortalTests(TestCase):
         for path in [
             "/accounts/",
             "/participants/",
-            "/scan/",
             "/teams/",
             "/results/",
             "/event/settings/",
@@ -86,7 +81,7 @@ class PortalTests(TestCase):
         self.client.logout()
         data = dict(username=team.login_user.username, password=secret)
         self.assertContains(self.client.post("/login/staff/", data), "Sign-in failed")
-        data["username"] = team.name
+        data["username"] = team.shared_username
         self.assertRedirects(self.client.post("/login/team/", data), "/my-team/")
         self.client.logout()
         self.client.post(
@@ -154,18 +149,23 @@ class PortalTests(TestCase):
         team, _ = self.join()
         url = reverse("project", args=[team.pk])
         download = reverse("project_file", args=[team.pk])
-        data = {"project": "Accessible maps", "summary": "Step-free routes"}
-        invalid = SimpleUploadedFile("example.pdf", b"not a pdf")
-        self.assertContains(
-            self.client.post(url, {**data, "project_file": invalid}), "matching file extension"
-        )
+        data = {
+            "project": "Accessible maps",
+            "summary": "Step-free routes",
+            "submission": "https://github.com/example/project",
+        }
         self.assertContains(
             self.client.post(url, {**data, "submission": "javascript:alert(1)"}), "valid URL"
         )
-        file = SimpleUploadedFile("pitch.pdf", b"%PDF-1.7\n%Test")
-        self.assertRedirects(self.client.post(url, {**data, "project_file": file}), "/my-team/")
-        self.assertEqual(b"".join(self.client.get(download).streaming_content), b"%PDF-1.7\n%Test")
+        self.assertContains(
+            self.client.post(url, {**data, "submission": "http://example.org"}), "HTTPS"
+        )
         self.assertRedirects(self.client.post(url, data), "/my-team/")
+        team.refresh_from_db()
+        self.assertFalse(team.project_file)
+        # Previously uploaded files remain protected and available to allowed reviewers.
+        team.project_file.save("pitch.pdf", SimpleUploadedFile("pitch.pdf", b"%PDF-1.7\n%Test"))
+        self.assertEqual(b"".join(self.client.get(download).streaming_content), b"%PDF-1.7\n%Test")
         self.assertIn("attachment", self.client.get(download)["Content-Disposition"])
         self.client.force_login(self.judge.user)
         self.assertEqual(self.client.get(download).status_code, 404)
@@ -198,9 +198,8 @@ class PortalTests(TestCase):
         self.client.force_login(team.login_user)
         self.assertEqual(self.client.get(url).status_code, 200)
         self.client.logout()
-        self.client.post(
-            "/register/", dict(name="Other Team", track="Test", captain="A", email="a@b.co")
-        )
+        proof(self.client, email="other@gmail.com", subject="other")
+        submit(self.client, name="Other Team", username="other-team")
         self.assertEqual(self.client.get(download).status_code, 404)
 
     def test_closed_windows(self):
@@ -221,12 +220,16 @@ class PortalTests(TestCase):
     @override_settings(GOOGLE_CLIENT_ID="demo.apps.googleusercontent.com")
     @patch("google.oauth2.id_token.verify_oauth2_token")
     def test_google_requires_binding_nonce_and_role(self, verify):
-        team, secret = self.join()
+        team = self.team
+        secret = SECRET
+        team.login_user = User.objects.create_user("legacy", email="g@gmail.com", password=secret)
+        team.save()
+        self.client.force_login(team.login_user)
         self.client.get("/my-account/")
         verify.return_value = {
             "sub": "example-sub",
             "email_verified": True,
-            "email": "g@example.org",
+            "email": "g@gmail.com",
             "nonce": self.client.session["google_link"],
         }
         self.client.post("/google/link/", {"credential": "test", "current_password": secret})

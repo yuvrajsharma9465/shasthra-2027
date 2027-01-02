@@ -1,6 +1,3 @@
-import zipfile
-from pathlib import Path
-
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
@@ -9,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 
 from .models import Checkpoint, Event, Membership, Team
+from .staff_google import ROLES
 
 User = get_user_model()
 
@@ -26,8 +24,8 @@ class LoginForm(forms.Form):
     def __init__(self, kind, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if kind == "team":
-            self.fields["username"].label = "Team name"
-            self.fields["password"].label = "Private Team ID or temporary password"
+            self.fields["username"].label = "Team username"
+            self.fields["password"].label = "Team password"
         else:
             self.fields["username"].label = "Staff username"
 
@@ -38,17 +36,74 @@ class JoinForm(forms.Form):
         max_length=60, widget=forms.TextInput(attrs={"placeholder": "e.g. Sustainability"})
     )
     captain = forms.CharField(label="Team lead’s full name", max_length=90)
-    email = forms.EmailField(
-        label="Team lead’s email",
-        max_length=254,
-        widget=forms.EmailInput(attrs={"autocomplete": "email"}),
-    )
     members = forms.CharField(
         required=False,
         label="Other members (optional)",
         max_length=1000,
         widget=forms.Textarea(attrs={"rows": 3, "placeholder": "One full name per line"}),
     )
+
+    username = forms.RegexField(
+        label="Team username",
+        min_length=3,
+        max_length=40,
+        regex=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*\Z",
+        widget=forms.TextInput(
+            attrs={
+                "autocomplete": "username",
+                "autocapitalize": "none",
+                "placeholder": "e.g. orbit_27",
+            }
+        ),
+        help_text="3–40 characters. Use letters, numbers, periods, underscores or hyphens. Saved in lowercase.",
+        error_messages={
+            "invalid": "Start with a letter or number and use only letters, digits, dots, underscores or hyphens."
+        },
+    )
+    password = forms.CharField(
+        label="Team password",
+        min_length=12,
+        max_length=256,
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+        help_text="Use at least 12 characters. Choose a new password just for this team.",
+    )
+    password_confirm = forms.CharField(
+        label="Confirm team password",
+        max_length=256,
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
+    )
+
+    def __init__(self, *args, leader_email, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.leader_email = leader_email
+
+    def clean_username(self):
+        return self.cleaned_data["username"].lower()
+
+    def clean(self):
+        data = super().clean()
+        password = data.get("password")
+        if password and data.get("password_confirm"):
+            if password != data["password_confirm"]:
+                self.add_error("password_confirm", "Passwords do not match.")
+            elif not password.strip():
+                self.add_error("password", "Enter a team password.")
+            else:
+                try:
+                    validate_password(
+                        password,
+                        User(
+                            username=data.get("username", ""),
+                            email=self.leader_email,
+                            first_name=data.get("captain", ""),
+                            last_name=data.get("name", ""),
+                        ),
+                    )
+                except ValidationError as exc:
+                    self.add_error("password", exc)
+        return data
 
     def clean_name(self):
         name = self.cleaned_data["name"]
@@ -63,26 +118,10 @@ class JoinForm(forms.Form):
         return names
 
 
-def validate_project(upload):
-    if not upload or not hasattr(upload, "content_type"):
-        return
-    if upload.size > 15 * 1024 * 1024:
-        raise ValidationError("Upload a file up to 15 MB.")
-    suffix = Path(upload.name).suffix.lower()
-    try:
-        if suffix == ".pdf" and upload.read(5) == b"%PDF-":
-            return
-        if suffix == ".zip" and zipfile.is_zipfile(upload):
-            return
-    finally:
-        upload.seek(0)
-    raise ValidationError("Choose a PDF or ZIP with a matching file extension.")
-
-
 class ProjectForm(forms.ModelForm):
     submission = forms.URLField(
-        label="Repository or demo URL",
-        required=False,
+        label="GitHub repository URL",
+        required=True,
         assume_scheme="https",
         validators=[URLValidator(schemes=["http", "https"])],
     )
@@ -90,24 +129,71 @@ class ProjectForm(forms.ModelForm):
     summary = forms.CharField(
         label="What did you build?", max_length=3000, widget=forms.Textarea(attrs={"rows": 4})
     )
-    project_file = forms.FileField(
-        label="Project file (PDF or ZIP, up to 15 MB)",
-        required=False,
-        validators=[validate_project],
-        widget=forms.FileInput(attrs={"accept": ".zip,.pdf"}),
-    )
 
     class Meta:
         model = Team
-        fields = ["project", "summary", "submission", "project_file"]
+        fields = ["project", "summary", "submission"]
 
-    def clean(self):
-        data = super().clean()
-        if not self.errors and not (
-            data.get("project_file") or data.get("submission") or self.instance.project_file
+    def clean_submission(self):
+        from urllib.parse import urlsplit
+
+        link = self.cleaned_data["submission"]
+        if not link:
+            raise ValidationError("Add your GitHub repository link.")
+        url = urlsplit(link)
+        if url.scheme != "https" or url.username or url.password:
+            raise ValidationError("Enter an HTTPS project link without embedded credentials.")
+        try:
+            port = url.port
+        except ValueError:
+            raise ValidationError("Enter a valid HTTPS GitHub repository URL.") from None
+        if (
+            url.hostname != "github.com"
+            or len([part for part in url.path.split("/") if part]) < 2
+            or port not in (None, 443)
         ):
-            raise ValidationError("Include a project file or a public repository or demo URL.")
-        return data
+            raise ValidationError(
+                "Enter a GitHub repository URL, such as https://github.com/organisation/repository."
+            )
+        return link
+
+
+class GoogleStaffForm(forms.Form):
+    email = forms.EmailField(
+        label="Google email",
+        max_length=254,
+        widget=forms.EmailInput(
+            attrs={"placeholder": "name@gmail.com", "autocomplete": "off", "autocapitalize": "none"}
+        ),
+        help_text="Use the exact Gmail or Google Workspace address they will sign in with.",
+    )
+    role = forms.ChoiceField(choices=[("", "Choose a role")] + [(r.value, r.label) for r in ROLES])
+
+    def __init__(self, item, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if item is not None:
+            user = item.user
+            self.initial.update(email=user.email, role=item.role)
+            self.fields["first_name"] = forms.CharField(
+                label="Display name",
+                max_length=150,
+                initial=user.first_name or user.email.split("@")[0],
+            )
+            self.fields["active"] = forms.BooleanField(
+                label="Allow sign-in", required=False, initial=user.is_active
+            )
+            if user.has_usable_password() or hasattr(user, "google_identity"):
+                self.fields["email"].disabled = True
+                self.fields[
+                    "email"
+                ].help_text = "This address is locked. Disable access to revoke this login."
+            if user.has_usable_password():
+                self.fields["password_only"] = forms.BooleanField(
+                    label="Disconnect Google and return to password sign-in", required=False
+                )
+
+    def clean_email(self):
+        return self.cleaned_data["email"].lower()
 
 
 class StaffForm(forms.Form):
@@ -138,6 +224,18 @@ class StaffForm(forms.Form):
             self.fields["password"].label = "New password (leave blank to keep current)"
             if person == actor.user or person.is_superuser:
                 self.fields["role"].disabled = self.fields["active"].disabled = True
+        if (
+            member
+            and member.role in ROLES
+            and not person.is_superuser
+            and not person.is_staff
+            and not hasattr(person, "google_identity")
+        ):
+            self.fields["direct_google"] = forms.BooleanField(
+                label="Approve direct Google sign-in for this email",
+                help_text="Verify the address first. Your staff member can then use Google on their first visit.",
+                required=False,
+            )
         if not member or not hasattr(person, "google_identity"):
             self.fields.pop("unlink")
 
@@ -152,6 +250,17 @@ class StaffForm(forms.Form):
 
     def clean(self):
         data = super().clean()
+        if data.get("direct_google"):
+            if data.get("role") not in ROLES:
+                self.add_error(
+                    "role", "Direct Google access is limited to judges, mentors and coordinators."
+                )
+            if not data.get("email"):
+                self.add_error("email", "Enter the Google address to approve.")
+            if data.get("password"):
+                self.add_error(
+                    "password", "Save a password change separately before approving Google access."
+                )
         if data.get("password"):
             validate_password(
                 data["password"],
@@ -163,14 +272,11 @@ class StaffForm(forms.Form):
 
 
 class TeamAccessForm(forms.Form):
-    send_email = forms.BooleanField(
-        label="Email a new temporary password (expires in 24 hours)", required=False
-    )
     email = forms.EmailField(label="Team contact email", max_length=254, required=False)
     active = forms.BooleanField(label="Allow sign-in", required=False, initial=True)
-    issue = forms.BooleanField(label="Generate a new private Team ID", required=False)
+    issue = forms.BooleanField(label="Generate a password to show once on screen", required=False)
     team_id = forms.CharField(
-        label="Or set a private Team ID (optional)",
+        label="Or set a custom password (optional)",
         required=False,
         max_length=256,
         strip=False,
@@ -179,7 +285,7 @@ class TeamAccessForm(forms.Form):
     )
     unlink = forms.BooleanField(label="Disconnect Google account", required=False)
 
-    def __init__(self, team, *args, email_enabled=False, **kwargs):
+    def __init__(self, team, *args, **kwargs):
         account = team.login_user
         super().__init__(
             *args,
@@ -189,33 +295,21 @@ class TeamAccessForm(forms.Form):
             },
             **kwargs,
         )
-        if not email_enabled:
-            self.fields.pop("send_email")
-        else:
-            self.order_fields(["email", "active", "send_email", "issue", "team_id", "unlink"])
         if not account:
             self.fields.pop("issue")
         if not account or not hasattr(account, "google_identity"):
             self.fields.pop("unlink")
+        else:
+            self.fields["email"].disabled = True
 
     def clean(self):
         data = super().clean()
         secret = data.get("team_id")
-        if data.get("send_email"):
-            if not data.get("email") or not data.get("active"):
-                raise ValidationError(
-                    "Enter the team lead’s email and allow sign-in before sending."
-                )
-            if secret:
-                raise ValidationError(
-                    "Only a new, automatically generated password can be emailed."
-                )
-            data["issue"] = True
         if data.get("issue") and secret:
-            raise ValidationError("Choose either a generated ID or a custom ID.")
+            raise ValidationError("Choose either a generated password or a custom password.")
         if secret:
             if len(secret) < 12:
-                raise ValidationError("The private Team ID needs at least 12 characters.")
+                raise ValidationError("The team password needs at least 12 characters.")
             validate_password(secret)
         return data
 
@@ -231,7 +325,7 @@ class EventForm(forms.ModelForm):
 
     class Meta:
         model = Event
-        fields = ["registration_open", "submissions_open", "google_client_id"]
+        fields = ["registration_open", "submissions_open", "announcement", "google_client_id"]
 
 
 class GateForm(forms.ModelForm):

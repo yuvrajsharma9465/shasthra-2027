@@ -3,10 +3,15 @@ from django.contrib.auth.views import LogoutView
 from django.urls import path
 
 from operations import controls as c
+from operations import member_actions as ma
 from operations import portals as p
 from operations import views as v
+from operations.hosting import health
+from operations.live import status as live_status
 
 urlpatterns = [
+    path("healthz/", health, name="health"),
+    path("live/", live_status, name="live_status"),
     path("manage/", admin.site.urls),
     path("login/", p.welcome, name="login"),
     path("login/<str:kind>/", p.sign_in, name="sign_in"),
@@ -17,7 +22,10 @@ urlpatterns = [
     path("my-team/", p.team_space, name="team_space"),
     path("project/<int:pk>/", p.project, name="project"),
     path("project/<int:pk>/download/", p.project_file, name="project_file"),
+    path("members/<str:kind>/deleted/", ma.deleted, name="deleted_members"),
+    path("members/<str:kind>/<int:pk>/<str:action>/", ma.change, name="member_action"),
     path("accounts/", c.accounts, name="accounts"),
+    path("accounts/google/", c.new_google_staff, name="new_google_staff"),
     path("accounts/new/", c.account, name="new_account"),
     path("accounts/staff/<int:pk>/", c.account, name="account"),
     path("accounts/team/<int:pk>/", c.team_access, name="team_access"),
@@ -29,10 +37,7 @@ urlpatterns = [
     path("participants/", v.people, name="people"),
     path("participants/add/", v.edit_record, {"kind": "participant"}, name="add_person"),
     path("participants/import/", v.upload, name="upload"),
-    path("participants/<int:pk>/badge/", v.badge, name="badge"),
     path("participants/<int:pk>/check-in/", v.manual, name="manual"),
-    path("scan/", v.scanner, name="scanner"),
-    path("attendance/scan/", v.scan, name="scan"),
     path("attendance/manual/", v.roll_call, name="roll_call"),
     path("attendance/", v.attendance, name="attendance"),
     path("teams/", v.teams, name="teams"),

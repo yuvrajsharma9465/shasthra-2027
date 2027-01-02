@@ -1,26 +1,34 @@
-# Portal verification
+# Member management
 
-The December 2026 development checks used Python 3.12, Django 5.2 and Chromium on Linux. The admin and email update reran the database suites, portal workflow and responsive layout checks. Manual attendance load and clean launcher checks also include results from the previous build.
+All checks used synthetic accounts in isolated local databases. The tests made no changes to a live project.
 
-| Check | Observed result |
-| --- | --- |
-| SQLite | 34 tests passed. Three concurrency checks were skipped. |
-| PostgreSQL | All 37 tests passed, including eight scans of one badge, a simultaneous QR and manual check-in, and two coordinators submitting overlapping batches. |
-| Team login email | Seven automated checks cover first sign-in, expiry, reissue, failure recovery, validation, admin-created teams and offline mode. A mobile Chromium session registered a team and used a local authenticated STARTTLS test inbox to activate the team. External SMTP providers and real inbox delivery remain untested. |
-| Globe and layout | Verified that the welcome and admin globes rotate without pointer movement, pause with reduced motion and resume. Checked the owner console and team accounts at four viewport widths. |
-| Registration and login | Created a team, signed out, signed back in with its name and private Team ID, and reopened its project. The former role shortcut returns 404. |
-| Review workflow | Uploaded a ZIP, assigned a mentor and judge, read a mentoring note as judge, downloaded the identical ZIP, submitted 25/30 and verified that team editing locked. |
-| Access | Tested disabled accounts, ID replacement, unauthorised project downloads, removed assignments and closed windows. |
-| Manual attendance | Two Chromium sessions at desktop and mobile widths. Checked team selection, review across two teams, a simulated network failure with no false confirmation, retry after reconnection and status refresh in the other session. |
-| QR | Saved the issued PNG in Chromium, scanned the image as coordinator and confirmed duplicate handling. |
-| Layout | Checked landing, login, registration, four staff dashboards, account list and event settings for page overflow at 320, 390, 1024 and 1440 px. |
-| Local startup | A clean extraction installed dependencies. Both Python launch modes accepted a new owner password, created a coordinator through the browser and preserved the account on a second start. |
-| Google | Tested linked identity, wrong role, replayed nonce and unverified email with a mock verifier. No live Google account or client ID was used. |
+- PostgreSQL passed all 73 tests. SQLite passed 66 with 7 database-specific skips. Django checks and the migration consistency check passed.
+- A PostgreSQL upgrade from 0004 preserved a sample owner, participant and check-in. Cancelling left the schema unchanged. A second start after migration skipped confirmation.
+- Tests exercised staff and participant deletion and restoration, Google sign-in with simulated responses, old sessions after restoration, shared password rotation, protected owner accounts, cross-event isolation and two admins trying to delete one another concurrently.
+- Chromium exercised staff removal and restore, adding a team member, resetting the shared login on removal and restoring a participant. Checks covered desktop and a 375-pixel mobile viewport.
+- A separate run used 300 synthetic teams and 1,500 participants. All 1,500 test clients loaded the login page, authenticated with CSRF enabled and read the live endpoint. Up to 12 clients ran concurrently. The run took 193 seconds with median login POST time 0.99 seconds and p95 2.35 seconds. This measured local Django and PostgreSQL with in-process requests. No external network, Supabase hosting, production Redis or real Google services were involved. It does not establish a capacity of 1,500 simultaneous users.
 
-## Two coordinators checking in 1,000 people
+## Previous Google staff release
 
-Run `python manage.py test operations.test_roll_call.ConcurrentManualDeskTests` with a disposable development PostgreSQL database configured as described in the README. The test uses two signed-in Django test clients with CSRF checks. A barrier starts both submissions together in each of 20 rounds. Each round covers 10 teams of five, split five teams per coordinator. Each coordinator also submits one person from the other half to exercise duplicate handling.
+The complete test suite passed on local PostgreSQL with 63 tests. The SQLite run passed 57 tests and skipped 6 database-specific cases. Django reported no model changes. Tests used synthetic data and no external accounts.
 
-The 40 batch requests covered 1,040 selections. The tests confirmed 1,000 distinct check-ins, 40 selections already present, 1,000 audit entries, zero duplicate rows and no missing participants. All 40 saves succeeded. These results cover correctness with two simultaneous operators. The run used local application requests and a temporary PostgreSQL server. It does not establish capacity for 1,000 simultaneous requests or measure venue latency.
+- All three staff roles signed in to their intended pages. The approval form required only a Google address and a role. No password or email job was generated.
+- Tests covered admin-only approval, unapproved contacts, mismatched subjects, address collisions, disabled accounts, role restrictions, CSRF, login separation, password fallback, revocation and simultaneous first sign-ins.
+- Offline signed test tokens passed through the Google authentication library with a local test public key. Incorrect audience, issuer and expiry were rejected. Other cases simulated Google responses.
+- Chromium exercised admin approval, simulated judge sign-in, access revocation and a mobile layout at 375 pixels. A real Google login on the authorised origin remains a deployment check.
 
-The Windows batch files, physical camera, venue networks, hosted environment and peak traffic remain untested. Use the [README](../README.md) for repeatable checks. Do not put real team files or credentials in test fixtures.
+## Earlier team registration verification
+
+All checks used synthetic data on isolated local databases. Google token responses were simulated. No messages were sent, and no live Supabase or Google account was used.
+
+| Check | Result |
+|---|---|
+| Django checks | No system check issues and no new migrations relative to 0004 |
+| PostgreSQL suite | 50 passed including two simultaneous registrations competing for the same team name or verified email |
+| SQLite suite | 45 passed and 5 database-specific cases skipped |
+| Chromium | Simulated Google registration, team creation, shared login, distinct password management permissions and no horizontal overflow at desktop and 375 px widths |
+| Account protection | Wrong nonce, expired verification, CSRF errors, duplicate accounts and unverified changes blocked. Legacy team credentials, lead Google login, admin reset, certificate caching and outage handling covered |
+| Registration batch | 300 different lead registrations with four additional members each produced 300 linked identities, 300 teams, 1,500 participant records and zero email jobs |
+| Batch method | Eight concurrent Django test clients, local PostgreSQL, standard PBKDF2 password hashing, CSRF enforced, local cache and simulated Google responses. The batch finished in about 29 seconds in this test environment |
+
+This batch measures application behavior with eight concurrent clients. It does not establish performance for 1,500 simultaneous logins. Check the actual Google web origin and a separate lead identity, deployed HTTPS, Redis, Cloudflare, Supabase connection limits and peak traffic in staging before opening registration. Never put load test records into the live event.

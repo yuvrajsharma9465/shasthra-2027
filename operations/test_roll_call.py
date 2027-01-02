@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import Attendance, Audit, Membership, Participant, Team
-from .services import MAX_ROLL_CALL, issue_badge
+from .services import MAX_ROLL_CALL
 from .tests import fixture
 
 
@@ -40,7 +40,7 @@ class ManualDeskTests(TestCase):
         desk = self.client.get(self.url)
         self.assertContains(desk, "Team A")
         self.assertContains(desk, "Example")
-        self.assertContains(desk, reverse("scanner"))
+        self.assertNotContains(desk, "Scan QR")
         self.assertNotContains(desk, "Hidden")
         self.assertNotContains(desk, "<video")
 
@@ -60,16 +60,13 @@ class ManualDeskTests(TestCase):
             self.assertEqual(self.save(self.person.pk).status_code, 403)
         self.assertFalse(Attendance.objects.exists())
 
-    def test_mixed_methods_and_resubmission_preserve_first_arrival(self):
+    def test_manual_resubmission_preserves_first_arrival(self):
         other = Participant.objects.create(event=self.event, name="Second", registration="A2")
-        token1 = issue_badge(self.admin, self.person.pk)
-        token2 = issue_badge(self.admin, other.pk)
-        self.assertEqual(self.client.post(reverse("scan"), {"token": token1}).status_code, 201)
+        self.assertEqual(self.save(self.person.pk).json()["added"], [self.person.pk])
         original = Attendance.objects.values().get()
         response = self.save(other.pk, self.person.pk, other.pk)
         self.assertEqual(response.json(), {"added": [other.pk], "existing": [self.person.pk]})
         self.assertEqual(self.save(other.pk).json(), {"added": [], "existing": [other.pk]})
-        self.assertFalse(self.client.post(reverse("scan"), {"token": token2}).json()["new"])
         self.assertEqual(Attendance.objects.values().get(participant=self.person), original)
         self.assertEqual(Attendance.objects.get(participant=other).method, "manual")
         self.assertEqual(Audit.objects.filter(action__startswith="Checked in").count(), 2)
@@ -167,42 +164,41 @@ class ConcurrentManualDeskTests(TransactionTestCase):
     def batch(self, ids):
         return reverse("roll_call"), {"checkpoint": self.gate.pk, "participant": ids}
 
-    def test_parallel_roll_call_and_qr(self):
-        badge = issue_badge(self.admin, self.person.pk)
-        manual, scan = self.run_desks(
-            [[self.batch([self.person.pk])], [(reverse("scan"), {"token": badge})]]
+    def test_parallel_manual_duplicate(self):
+        left, right = self.run_desks(
+            [[self.batch([self.person.pk])], [self.batch([self.person.pk])]]
         )
-        self.assertEqual(len(manual[0]["added"]) + int(scan[0]["new"]), 1)
+        self.assertEqual(len(left[0]["added"]) + len(right[0]["added"]), 1)
         self.assertEqual(Attendance.objects.count(), 1)
         self.assertEqual(Audit.objects.filter(action__startswith="Checked in").count(), 1)
 
-    def test_two_coordinators_1000_arrivals_with_overlap(self):
+    def test_two_coordinators_1500_arrivals_with_overlap(self):
         teams = Team.objects.bulk_create(
-            [Team(event=self.event, name=f"Group {i}", track="Open") for i in range(200)]
+            [Team(event=self.event, name=f"Group {i}", track="Open") for i in range(300)]
         )
         participants = Participant.objects.bulk_create(
             [
                 Participant(
                     event=self.event, team=teams[i // 5], registration=f"T{i}", name=f"Guest {i}"
                 )
-                for i in range(1000)
+                for i in range(1500)
             ]
         )
         ids = [p.pk for p in participants]
         jobs = [[], []]
-        for offset in range(0, 1000, 50):
+        for offset in range(0, 1500, 50):
             # Each coordinator takes five teams, plus one person from the other desk.
             wave = ids[offset : offset + 50]
             jobs[0].append(self.batch(wave[:26]))
             jobs[1].append(self.batch(wave[24:][::-1]))
         results = [r for desk in self.run_desks(jobs) for r in desk]
-        self.assertEqual(len(results), 40)
+        self.assertEqual(len(results), 60)
         self.assertCountEqual([pk for r in results for pk in r["added"]], ids)
-        self.assertEqual(sum(len(r["existing"]) for r in results), 40)
+        self.assertEqual(sum(len(r["existing"]) for r in results), 60)
         self.assertCountEqual(
             Attendance.objects.filter(checkpoint=self.gate, method="manual").values_list(
                 "participant_id", flat=True
             ),
             ids,
         )
-        self.assertEqual(Audit.objects.filter(action="Checked in by Manual").count(), 1000)
+        self.assertEqual(Audit.objects.filter(action="Checked in by Manual").count(), 1500)

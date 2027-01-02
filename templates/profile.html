@@ -1,12 +1,24 @@
 {% extends 'base.html' %}{% load ui %}
 {% block content %}<div class="detail">
 <section class="card pad"><span class="tile t1">{% icon "shield-check" %}</span>
-<h2 class="project">{{ my_team.name|default:user.username }}</h2>
-<p>{{ member.get_role_display|default:"Participant" }} · {{ user.email|default:"No contact email" }}</p>
-<h3>Google sign-in</h3>
-{% if user.google_identity %}<p>Connected to {{ user.google_identity.email }}</p><form method="post" class="stack">{% csrf_token %}<button class="btn" name="action" value="unlink">Disconnect Google</button></form>
-{% else %}<p>Link Google once to use it on your next sign-in.</p>{% include 'google.html' %}{% endif %}
+<h2 class="project">{% if direct_google %}{{ user.get_full_name|default:user.email }}{% else %}{{ my_team.name|default:user.username }}{% endif %}</h2>
+{% if my_team %}
+  <p>Team username <strong>{{ my_team.shared_username }}</strong></p>
+  {% if bound %}
+    {% if can_manage %}<p>Team lead signed in with {{ user.google_identity.email }}.</p>
+    {% else %}<p>You’re signed in with the shared team password. Only the lead can manage it through Google sign-in.</p>{% endif %}
+  {% elif user.email %}<p>The team lead can connect the Google account matching the registered contact email.</p>{% include "google.html" %}
+  {% else %}<p>Ask the organiser to set the team lead’s contact email to enable Google sign-in.</p>{% endif %}
+{% else %}
+  <p>{{ member.get_role_display }} · {{ user.email|default:"No contact email" }}</p>
+  <h3>Google sign-in</h3>
+  {% if direct_google %}
+    <p>{% if user.google_identity %}Your organiser manages this Google sign-in.{% else %}Sign out, then choose Google on the staff login page to finish connecting your approved address.{% endif %}</p>
+  {% elif user.google_identity %}<p>Connected to {{ user.google_identity.email }}</p><form method="post" class="stack">{% csrf_token %}<button class="btn" name="action" value="unlink">Disconnect Google</button></form>
+  {% else %}<p>Link Google once to use it on your next sign-in.</p>{% include 'google.html' %}{% endif %}
+{% endif %}
 </section>
-{% if form %}<section class="card pad"><h2>Change password</h2><form class="stack" method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary">Change password</button></form></section>
-{% else %}<section class="card pad"><h2>Team access</h2><p>Your private Team ID is your password. Ask the organiser for a new ID if it is lost or shared by mistake.</p></section>{% endif %}
+{% if form %}<section class="card pad"><h2>Change password</h2>
+{% if my_team %}<p>Changing the team password signs other members out. Share the new password with them privately. Use at least 12 characters.</p>{% endif %}
+<form class="stack" method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary">Change password</button></form></section>{% endif %}
 </div>{% endblock %}

@@ -1,9 +1,7 @@
-"""Shared transactional writes for the dashboard and scanner."""
+"""Shared transactional writes for the event dashboard."""
 
 import csv
-import hashlib
 import io
-import secrets
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
@@ -16,51 +14,23 @@ def log(actor, action, subject):
     Audit.objects.create(actor=actor, action=action, subject=str(subject)[:180])
 
 
-def digest(token):
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-
 @transaction.atomic
-def issue_badge(actor, person_id):
-    if actor.role != "admin":
-        raise PermissionDenied
-    person = Participant.objects.select_for_update().get(pk=person_id, event=actor.event)
-    token = secrets.token_urlsafe(32)
-    person.badge_digest = digest(token)
-    person.save(update_fields=["badge_digest"])
-    log(actor, "Issued badge", person.registration)
-    return token
-
-
-@transaction.atomic
-def check_in(actor, gate, *, token=None, person_id=None, reason="", arrived_at=None):
+def check_in(actor, gate, *, person_id, reason="", arrived_at=None):
     if actor.role != "coordinator" or actor.event_id != gate.event_id:
         raise PermissionDenied
     now = timezone.now()
-    if token is not None:
-        if not gate.is_open:
-            raise ValidationError("The check-in window is closed.")
-        if not isinstance(token, str) or len(token) != 43:
-            raise ValidationError("Invalid badge. Scan a Shasthra QR code.")
-        lookup = {"badge_digest": digest(token)}
-        method, reason, arrived_at = "qr", "", now
-    else:
-        reason = reason.strip()
-        if not reason or len(reason) > 180:
-            raise ValidationError("Enter a reason of up to 180 characters.")
-        if arrived_at is None and not gate.is_open:
-            raise ValidationError("Use the recorded arrival time for a paper check-in.")
-        arrived_at = arrived_at or now
-        if not gate.opens <= arrived_at < gate.closes or arrived_at > now:
-            raise ValidationError(
-                "Arrival must be inside the checkpoint window and not in the future."
-            )
-        lookup, method = {"pk": person_id}, "manual"
-    # Lock the participant, not the entire checkpoint. A concurrent badge reissue
-    # cannot invalidate the token between validation and the attendance write.
+    reason = reason.strip()
+    if not reason or len(reason) > 180:
+        raise ValidationError("Enter a reason of up to 180 characters.")
+    if arrived_at is None and not gate.is_open:
+        raise ValidationError("Use the recorded arrival time for a paper check-in.")
+    arrived_at = arrived_at or now
+    if not gate.opens <= arrived_at < gate.closes or arrived_at > now:
+        raise ValidationError("Arrival must be inside the checkpoint window and not in the future.")
+    lookup, method = {"pk": person_id}, "manual"
     person = Participant.objects.select_for_update().filter(event=actor.event, **lookup).first()
     if person is None:
-        raise ValidationError("Badge or participant not found in this event.")
+        raise ValidationError("Participant not found in this event.")
     visit, created = Attendance.objects.get_or_create(
         participant=person,
         checkpoint=gate,
@@ -76,7 +46,7 @@ MAX_ROLL_CALL = 100
 
 @transaction.atomic
 def mark_present(actor, gate, participant_ids):
-    """Confirm only selected arrivals. QR and manual writes lock the same participants."""
+    """Confirm selected arrivals using participant row locks."""
     if actor.role != "coordinator" or actor.event_id != gate.event_id:
         raise PermissionDenied
     if not gate.is_open:
@@ -161,7 +131,7 @@ def import_roster(actor, upload):
         raise ValidationError("Select a CSV file up to 2 MB.")
     teams = {t.name: t for t in Team.objects.filter(event=actor.event)}
     known = set(
-        Participant.objects.filter(event=actor.event).values_list("registration", flat=True)
+        Participant.all_objects.filter(event=actor.event).values_list("registration", flat=True)
     )
     try:
         reader = csv.DictReader(io.StringIO(upload.read().decode("utf-8-sig")), strict=True)
@@ -183,7 +153,9 @@ def import_roster(actor, upload):
             ):
                 raise ValidationError(f"Row {i}: check the ID and name.")
             if reg in known:
-                raise ValidationError(f"Row {i}: duplicate registration ID.")
+                raise ValidationError(
+                    f"Row {i}: duplicate registration ID. Check deleted participants too."
+                )
             if team and team not in teams:
                 raise ValidationError(
                     f"Row {i}: create the team first, or leave the team column blank."

@@ -132,18 +132,6 @@
   }
 
   if (!el("chart")) return;
-  choices("method", (method) => {
-    let count = 0;
-    for (const row of all("[data-visit]")) {
-      row.hidden = count >= 6 || (method !== "all" && method !== row.dataset.visit);
-      if (!row.hidden) count++;
-    }
-    const empty = el("no-visits");
-    empty.hidden = count > 0;
-    empty.cells[0].textContent = method === "all" ? "No check-ins yet." :
-      "No " + (method === "qr" ? "QR" : "manual") + " check-ins yet.";
-  });
-
   const data = JSON.parse(el("chart-data").textContent);
   const canvas = el("chart"), tip = el("tooltip");
   let range = 8, series = data.slice(-range), style = "line", active = -1;

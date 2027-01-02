@@ -1,7 +1,12 @@
 {% extends 'base.html' %}{% load ui %}
 {% block content %}
 <div class="control-layout"><section class="card narrow pad">
-{% if target_team %}<h2>{{ target_team.name }}</h2><p>Use this team name as the username. A new ID replaces the previous password and disconnects Google.</p>
+{% if google_staff %}
+  <h2>{% if item %}{{ item.user.email }}{% else %}Approve a Google account{% endif %}</h2>
+  {% if item %}<p>Clear <strong>Allow sign-in</strong> to revoke access. Changing roles removes existing team assignments.</p>
+  {% else %}<p>Check the address before saving. Its owner will receive the selected role on sign-in.</p>{% endif %}
+  {% if not google_ready %}<p class="notice">Set up the Google Web client ID in <a class="textlink" href="{% url 'settings' %}">Event settings</a> before staff sign in.</p>{% endif %}
+{% elif target_team %}<h2>{{ target_team.name }}</h2><p>Team username <strong>{{ target_team.shared_username }}</strong>. A password reset signs the team out. Google stays linked unless you disconnect it.</p>
 {% elif gate_form %}<h2>Registration &amp; submissions</h2><p>Control access for the whole event. You can reopen either stage later.</p>
 {% elif item %}<h2>{{ item.user.username }}</h2><p>Changing roles removes current team assignments. Resetting someone’s password disconnects their Google login.</p>
 {% else %}<h2>New staff member</h2><p>Share the username and password privately. Staff can change their password in My account.</p>{% endif %}
@@ -9,11 +14,15 @@
 {% if gate_form %}<h2>Attendance window</h2>{{ gate_form.as_p }}{% endif %}
 <div class="actions"><button class="btn primary">{{ action }}</button><a class="btn" href="{% if gate_form %}{% url 'dashboard' %}{% else %}{% url 'accounts' %}{% endif %}">Cancel</a></div></form>
 </section>
-{% if gate_form or target_team %}<section class="card pad email-settings" id="email">
-<h2>Team login emails</h2>
-{% if email_enabled %}<p class="pill green">SMTP configured</p><p>New registrations receive their team name and a temporary password. The password expires in 24 hours.</p>
-{% if target_team %}<p>Select “Email a new temporary password” and save access to replace the current password and send a fresh one.</p>{% endif %}
-{% elif demo %}<p class="pill">Demo mode</p><p>Demo registrations show a private Team ID on screen. Use the event launcher with email enabled for real teams.</p>
-{% else %}<p class="pill amber">Email off</p><p>Use Start-Event-Email.cmd or configure SMTP on the server. Until then, the registration screen shows the private Team ID once.</p>{% endif %}
+{% if google_staff %}<section class="card pad access-info">
+<h2>How staff sign in</h2>
+{% if local_only %}<p>Test in a private window on this computer. Other devices need a hosted portal link.</p>
+{% else %}<p>Share the staff login link privately. No invitation email is sent.</p>{% endif %}
+<p>Staff choose <strong>Organising committee</strong>, then sign in with the approved Google account. Their role opens automatically.</p>
+<a class="textlink" href="{% url 'sign_in' 'staff' %}">Staff login link {% icon 'arrow-up-right' 14 %}</a>
+</section>{% elif gate_form or target_team %}<section class="card pad access-info">
+<h2>Team sign-in</h2>
+<p>New team leads sign in with Google and choose their own team username and password. Members sign in with the shared team credentials.</p>
+<p>For an existing team, verify the lead before resetting access. Give the lead the new password privately.</p>
 <a href="{% url 'accounts' %}?role=participant" class="textlink">View team logins {% icon 'arrow-right' 15 %}</a></section>{% endif %}
 </div>{% endblock %}

@@ -101,16 +101,14 @@ class Command(BaseCommand):
             hour = start + timedelta(hours=i)
             max_seconds = max(0, min(3599, int((now - hour).total_seconds())))
             for _ in range(count):
-                # Let a fresh demo exercise both recent check-in filters.
-                manual = len(visits) % 11 != 0
                 visits.append(
                     Attendance(
                         participant=people[len(visits)],
                         checkpoint=gate,
                         operator=staff["coordinator"],
                         arrived_at=hour + timedelta(seconds=rng.randint(0, max_seconds)),
-                        method="manual" if manual else "qr",
-                        reason="In-person roll call" if manual else "",
+                        method="manual",
+                        reason="In-person roll call",
                     )
                 )
         Attendance.objects.bulk_create(visits, batch_size=100)

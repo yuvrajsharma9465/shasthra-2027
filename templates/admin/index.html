@@ -3,7 +3,7 @@
 {% block nav-breadcrumbs %}{% endblock %}
 {% block nav-sidebar %}{% endblock %}
 {% block content %}
-<p class="owner-help">Use <a href="{% url 'accounts' %}">Accounts &amp; roles</a> for staff access and team login emails. Open a section below to manage individual records.</p>
+<p class="owner-help">Use <a href="{% url 'accounts' %}">Accounts &amp; roles</a> for staff and team access. Open a section below to manage individual records.</p>
 <div class="owner-groups">
   {% for name,models in app_list|console_groups %}
     <section><h2>{{ name }}</h2>

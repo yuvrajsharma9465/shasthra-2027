@@ -1,0 +1,7 @@
+.live-state {display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#7e91ab;white-space:nowrap}
+.live-state::before {content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.live-state[data-state="live"] {color:#55d9b4}
+.live-state[data-state="offline"] {color:#efb772}
+.live-update button {margin-left:10px}
+#live-announcement {border-inline-start:3px solid #8d7eff}
+#live-announcement[hidden],#live-update[hidden] {display:none}

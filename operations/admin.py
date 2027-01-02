@@ -46,8 +46,8 @@ admin.site.register([Participant, Checkpoint], FixedRelationsAdmin)
 class TeamAdmin(FixedRelationsAdmin):
     exclude = ("project_file",)
     search_fields = ("name", "project")
-    list_display = ("name", "track", "event", "mail_status")
-    list_filter = ("event", "mail_status")
+    list_display = ("name", "track", "event")
+    list_filter = ("event",)
 
 
 @admin.register(Evaluation, MentorNote)
@@ -57,4 +57,7 @@ class ReviewAdmin(FixedRelationsAdmin):
 
 @admin.register(Attendance)
 class AttendanceAdmin(FixedRelationsAdmin):
-    fixed_fields = ("participant", "checkpoint", "operator")
+    fixed_fields = ("participant", "checkpoint", "operator", "method")
+
+    def has_add_permission(self, request):
+        return False

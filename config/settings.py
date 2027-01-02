@@ -4,7 +4,6 @@ Django Backend Configuration
 
 Database: Supabase PostgreSQL / Local SQLite
 Authentication: Django + Google Sign-In
-Email: SMTP
 """
 
 import os
@@ -12,7 +11,6 @@ import secrets
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
-
 
 # ============================================================
 # 1. BASE CONFIGURATION
@@ -38,9 +36,7 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 
 if not SECRET_KEY:
     if not DEBUG:
-        raise ImproperlyConfigured(
-            "Set DJANGO_SECRET_KEY in the environment."
-        )
+        raise ImproperlyConfigured("Set DJANGO_SECRET_KEY in the environment.")
 
     key_file = BASE_DIR / ".local-key"
 
@@ -77,7 +73,6 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.humanize",
-
     # Shasthra application
     "operations",
 ]
@@ -113,9 +108,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 TEMPLATES = [
     {
-        "BACKEND": (
-            "django.template.backends.django.DjangoTemplates"
-        ),
+        "BACKEND": ("django.template.backends.django.DjangoTemplates"),
         "DIRS": [
             BASE_DIR / "templates",
         ],
@@ -139,21 +132,14 @@ TEMPLATES = [
 # Supabase PostgreSQL
 
 if os.getenv("PGDATABASE"):
-
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-
             "NAME": os.environ["PGDATABASE"],
-
             "USER": os.getenv("PGUSER", ""),
-
             "PASSWORD": os.getenv("PGPASSWORD", ""),
-
             "HOST": os.getenv("PGHOST", "127.0.0.1"),
-
             "PORT": os.getenv("PGPORT", "5432"),
-
             "OPTIONS": {
                 "connect_timeout": 5,
             },
@@ -164,18 +150,13 @@ if os.getenv("PGDATABASE"):
 # Local development database
 
 elif DEBUG:
-
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-
             "NAME": (
                 os.getenv("SHASTHRA_DB_FILE")
-                or BASE_DIR / (
-                    "demo.sqlite3" if DEMO else "dev.sqlite3"
-                )
+                or BASE_DIR / ("demo.sqlite3" if DEMO else "dev.sqlite3")
             ),
-
             "OPTIONS": {
                 "timeout": 8,
                 "transaction_mode": "IMMEDIATE",
@@ -187,10 +168,7 @@ elif DEBUG:
 # Production requires PostgreSQL
 
 else:
-
-    raise ImproperlyConfigured(
-        "Set PGDATABASE and configure PostgreSQL."
-    )
+    raise ImproperlyConfigured("Set PGDATABASE and configure PostgreSQL.")
 
 
 # ============================================================
@@ -198,30 +176,10 @@ else:
 # ============================================================
 
 AUTH_PASSWORD_VALIDATORS = [
-    {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "UserAttributeSimilarityValidator"
-        )
-    },
-    {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "MinimumLengthValidator"
-        )
-    },
-    {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "CommonPasswordValidator"
-        )
-    },
-    {
-        "NAME": (
-            "django.contrib.auth.password_validation."
-            "NumericPasswordValidator"
-        )
-    },
+    {"NAME": ("django.contrib.auth.password_validation.UserAttributeSimilarityValidator")},
+    {"NAME": ("django.contrib.auth.password_validation.MinimumLengthValidator")},
+    {"NAME": ("django.contrib.auth.password_validation.CommonPasswordValidator")},
+    {"NAME": ("django.contrib.auth.password_validation.NumericPasswordValidator")},
 ]
 
 
@@ -255,10 +213,7 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # 12. PRIVATE PROJECT UPLOADS
 # ============================================================
 
-MEDIA_ROOT = (
-    os.environ.get("SHASTHRA_UPLOADS")
-    or BASE_DIR / "private-files"
-)
+MEDIA_ROOT = os.environ.get("SHASTHRA_UPLOADS") or BASE_DIR / "private-files"
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = 1_000_000
 
@@ -275,18 +230,14 @@ GOOGLE_CLIENT_ID = os.getenv(
 
 # Google Sign-In popup compatibility
 
-SECURE_CROSS_ORIGIN_OPENER_POLICY = (
-    "same-origin-allow-popups"
-)
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin-allow-popups"
 
 
 # ============================================================
 # 14. SECURITY CONFIGURATION
 # ============================================================
 
-SECURE_REFERRER_POLICY = (
-    "strict-origin-when-cross-origin"
-)
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
@@ -311,11 +262,7 @@ LOGOUT_REDIRECT_URL = "/login/"
 
 SESSION_COOKIE_AGE = 8 * 3600
 
-SESSION_COOKIE_NAME = (
-    "s27_demo_session"
-    if DEMO
-    else "s27_event_session"
-)
+SESSION_COOKIE_NAME = "s27_demo_session" if DEMO else "s27_event_session"
 
 SESSION_COOKIE_HTTPONLY = True
 
@@ -325,77 +272,81 @@ CSRF_COOKIE_SAMESITE = "Lax"
 
 
 # ============================================================
-# 16. GMAIL AND SMTP CONFIGURATION
-# ============================================================
+# No outbound email. Team credentials are chosen during verified registration.
+EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
 
-EMAIL_BACKEND = (
-    "django.core.mail.backends.smtp.EmailBackend"
-)
-
-EMAIL_HOST = os.getenv(
-    "SHASTHRA_SMTP_HOST",
-    "",
-).strip()
-
-EMAIL_HOST_USER = os.getenv(
-    "SHASTHRA_SMTP_USER",
-    "",
-).strip()
-
-EMAIL_HOST_PASSWORD = os.getenv(
-    "SHASTHRA_SMTP_PASSWORD",
-    "",
-)
-
-EMAIL_PORT = int(
-    os.getenv("SHASTHRA_SMTP_PORT", "587")
-)
-
-EMAIL_USE_SSL = EMAIL_PORT == 465
-
-EMAIL_USE_TLS = not EMAIL_USE_SSL
-
-EMAIL_TIMEOUT = 8
-
-DEFAULT_FROM_EMAIL = os.getenv(
-    "SHASTHRA_FROM_EMAIL",
-    EMAIL_HOST_USER,
-).strip()
-
-
-# ============================================================
-# 17. PARTICIPANT REGISTRATION EMAILS
-# ============================================================
-
-TEAM_EMAIL_ENABLED = bool(
-    not DEMO
-    and EMAIL_HOST
-    and EMAIL_HOST_USER
-    and EMAIL_HOST_PASSWORD
-    and DEFAULT_FROM_EMAIL
-)
-
-
-# ============================================================
-# 18. PUBLIC PORTAL URL
-# ============================================================
-
-PUBLIC_PORTAL_URL = os.getenv(
-    "SHASTHRA_PUBLIC_URL",
-    "",
-).strip().rstrip("/")
-
-if (
-    PUBLIC_PORTAL_URL
-    and not PUBLIC_PORTAL_URL.startswith("https://")
-):
-    raise ImproperlyConfigured(
-        "SHASTHRA_PUBLIC_URL must start with https://"
-    )
-
-
-# ============================================================
 # 19. DEFAULT DATABASE FIELD
 # ============================================================
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Production security and capacity controls.
+# The phone retains only the random session identifier. Staff sessions are shorter.
+SESSION_COOKIE_AGE = 8 * 3600
+PARTICIPANT_SESSION_AGE = 7 * 86400
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+SESSION_SAVE_EVERY_REQUEST = False
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_TRUSTED_ORIGINS = [
+    x.strip() for x in os.getenv("SHASTHRA_CSRF_ORIGINS", "").split(",") if x.strip()
+]
+SECURE_HSTS_SECONDS = int(os.getenv("SHASTHRA_HSTS_SECONDS", "0")) if not DEBUG else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_PROXY_SSL_HEADER = None
+# Enable ONLY behind a trusted proxy that overwrites this header, with origin restricted.
+if not DEBUG and os.getenv("SHASTHRA_TRUST_PROXY") == "1":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+MIDDLEWARE.insert(1, "operations.guard.SafetyMiddleware")
+if not DEBUG:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    }
+REDIS_URL = os.getenv("SHASTHRA_REDIS_URL", "").strip()
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "shasthra-local",
+        "OPTIONS": {"MAX_ENTRIES": 20000},
+    },
+}
+if not DEBUG and not REDIS_URL:
+    raise ImproperlyConfigured(
+        "Production requires a shared SHASTHRA_REDIS_URL for rate limiting and caching."
+    )
+if REDIS_URL:
+    CACHES["default"] = {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+        "KEY_PREFIX": "s27",
+        "OPTIONS": {"socket_connect_timeout": 1, "socket_timeout": 2, "max_connections": 16},
+    }
+# Keep database-backed sessions revocable. Cached sessions reduce repeat database reads.
+SESSION_ENGINE = (
+    "django.contrib.sessions.backends.cached_db"
+    if REDIS_URL
+    else "django.contrib.sessions.backends.db"
+)
+if DATABASES["default"]["ENGINE"].endswith("postgresql"):
+    db = DATABASES["default"]
+    transaction_pooler = (
+        os.getenv("SHASTHRA_DB_POOL_MODE", "session") == "transaction" or db["PORT"] == "6543"
+    )
+    db["CONN_MAX_AGE"] = int(os.getenv("SHASTHRA_CONN_MAX_AGE", "0" if DEBUG else "30"))
+    db["CONN_HEALTH_CHECKS"] = True
+    db["DISABLE_SERVER_SIDE_CURSORS"] = transaction_pooler
+    if transaction_pooler:
+        db["OPTIONS"]["prepare_threshold"] = None
+    if not DEBUG:
+        db["OPTIONS"]["sslmode"] = os.getenv("PGSSLMODE", "require")
+SHASTHRA_RATE_LIMIT = os.getenv("SHASTHRA_RATE_LIMIT", "1") == "1"
+# Only accept real client addresses from an explicitly identified local reverse proxy.
+SHASTHRA_PROXY_PEERS = [
+    x.strip() for x in os.getenv("SHASTHRA_PROXY_PEERS", "").split(",") if x.strip()
+]
+SHASTHRA_LIVE_SECONDS = max(10, int(os.getenv("SHASTHRA_LIVE_SECONDS", "20")))
+DATA_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 400
+DATA_UPLOAD_MAX_NUMBER_FILES = 1
