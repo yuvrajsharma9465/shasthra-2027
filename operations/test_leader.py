@@ -26,7 +26,7 @@ from .tests import fixture
 
 User = get_user_model()
 GOOGLE = "test-only.apps.googleusercontent.com"
-SECRET = "Shine-river-88-trees!"
+SECRET = "Shine-Tree88"
 FORM = dict(
     name="Open Circuit",
     username="Circuits_27",
@@ -92,6 +92,18 @@ class LeaderRegistration(TestCase):
         self.assertEqual(list(team.members.order_by("pk").values_list("name", flat=True)),
                          ["Lead Name", "Member One", "Member Two"])
 
+    def test_registration_boundaries(self):
+        proof(self.client)
+        for password in ("Qz7!ty", "Qz7!typenow45", "1234567"):
+            response = submit(self.client, password=password, password_confirm=password)
+            self.assertIn("password", response.context["form"].errors)
+        response = submit(self.client, members="A\nB\nC\nD\nE")
+        self.assertIn("members", response.context["form"].errors)
+        result = submit(self.client, team_size="5", members="A\nB\nC\nD",
+                        password="Rk7!tyZ", password_confirm="Rk7!tyZ")
+        self.assertRedirects(result, "/my-team/")
+        self.assertEqual(Team.objects.get(name=FORM["name"]).members.count(), 5)
+
     def test_register_and_member_access(self):
         team = self.signup()
         user = team.login_user
@@ -156,7 +168,7 @@ class LeaderRegistration(TestCase):
     def test_password_rotation(self):
         self.signup()
         self.assertRedirects(self.login(), "/my-team/")
-        new = "river-419-walnut-willow"
+        new = "Zq9-tRe"
         response = self.client.post(
             "/my-account/", dict(old_password=SECRET, new_password1=new, new_password2=new)
         )

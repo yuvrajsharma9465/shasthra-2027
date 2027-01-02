@@ -32,7 +32,7 @@ from .leader import (
     team_user,
 )
 from .models import Evaluation, GoogleIdentity, Membership, Room, Team
-from .portal_forms import JoinForm, LoginForm, ProjectForm
+from .portal_forms import JoinForm, LoginForm, ProjectForm, TeamPasswordChangeForm
 from .services import log
 
 User = get_user_model()
@@ -182,7 +182,7 @@ def activate_team(request):
 
 
 def create_team_user(team, email="", secret=None):
-    secret = secret or "S27-" + secrets.token_urlsafe(16)
+    secret = secret or secrets.token_urlsafe(9)
     team.login_user = User.objects.create(
         username="s27_team_" + secrets.token_hex(16),
         email=email,
@@ -380,19 +380,17 @@ def profile(request):
         GoogleIdentity.objects.filter(user=request.user).delete()
         messages.success(request, "Google account disconnected.")
         return redirect("profile")
+    change_form = TeamPasswordChangeForm if team else PasswordChangeForm
     form = (
-        PasswordChangeForm(request.user, request.POST if request.method == "POST" else None)
+        change_form(request.user, request.POST if request.method == "POST" else None)
         if can_manage
         else None
     )
     if form and form.is_valid():
-        if team and len(form.cleaned_data["new_password1"]) < 12:
-            form.add_error("new_password1", "Use at least 12 characters for the team password.")
-        else:
-            user = form.save()
-            update_session_auth_hash(request, user)
-            messages.success(request, "Password changed.")
-            return redirect("profile")
+        user = form.save()
+        update_session_auth_hash(request, user)
+        messages.success(request, "Password changed.")
+        return redirect("profile")
     context = {
         "title": "My account",
         "nav": "profile",

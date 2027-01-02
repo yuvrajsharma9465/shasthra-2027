@@ -44,7 +44,7 @@ The launchers bind to this computer only. For a public event, use a separate dep
 ## Register and sign in
 
 1. A new team lead chooses **Register a team** and verifies their own Google account. The form displays the verified address automatically. Use a different account from any existing staff or team login.
-2. Enter the team name, track, lead and optional members. Choose a separate team username of 3–40 characters and confirm a unique team password of at least 12 characters. Google verification lasts up to 15 minutes. You can switch the Google account before submitting.
+2. Select 1–5 people including the team lead. Enter one name per row, a team username of 3–40 characters and a unique team password of 7–12 characters. Google verification lasts up to 15 minutes. You can switch the Google account before submitting.
 3. Select **Create my team**. The lead enters the team dashboard and can return using **Team login** and Google. The username is saved in lowercase. Changing the team display name leaves this new username unchanged.
 4. Share only the team username and team password privately with teammates. Members choose **Team login** and enter those credentials. Everyone with the password can work on the same submission. Never reuse or share a personal Google password.
 5. To change the team password, sign in with the linked Google account and use **My account** with the current team password. If lost, ask an organiser to verify the lead and reset the password under **Accounts & roles**. A reset signs out existing sessions. Replace the password when membership changes.

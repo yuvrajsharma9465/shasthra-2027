@@ -242,7 +242,7 @@ def team_access(request, pk):
             if not team.login_user_id:
                 secret = create_team_user(team, data["email"], secret)
             elif data.get("issue"):
-                secret = "S27-" + secrets.token_urlsafe(16)
+                secret = secrets.token_urlsafe(9)
             user = team.login_user
             if secret or user.email != data["email"] or not data["active"]:
                 if team.temporary_until and not secret:

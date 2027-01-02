@@ -19,6 +19,6 @@
 {% endif %}
 </section>
 {% if form %}<section class="card pad"><h2>Change password</h2>
-{% if my_team %}<p>Changing the team password signs other members out. Share the new password with them privately. Use at least 12 characters.</p>{% endif %}
+{% if my_team %}<p>Changing the team password signs other members out. Share the new password with them privately. Use 7–12 characters.</p>{% endif %}
 <form class="stack" method="post">{% csrf_token %}{{ form.as_p }}<button class="btn primary">Change password</button></form></section>{% endif %}
 </div>{% endblock %}

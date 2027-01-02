@@ -3,7 +3,6 @@
   if (!picker) return;
   const form = picker.closest("form");
   const select = picker.querySelector("select");
-  const custom = picker.querySelector("input");
   const hint = picker.querySelector("[role=status]");
   const field = form.querySelector(".field-members");
   const names = field.querySelector("textarea");
@@ -14,11 +13,7 @@
   field.prepend(list);
 
   function render() {
-    const more = select.value === "more";
-    custom.hidden = custom.disabled = !more;
-    select.name = more ? "" : "team_size";
-    custom.name = more ? "team_size" : "";
-    const count = more ? (custom.validity.valid ? custom.valueAsNumber : 0) : Number(select.value);
+    const count = Number(select.value);
     const extra = Math.max(0, count - 1);
     while (rows.length < extra) {
       const i = rows.length;
@@ -48,8 +43,7 @@
   }
 
   const initial = Number(picker.dataset.count || (names.value ? saved.length + 1 : 0));
-  select.value = initial > 10 ? "more" : String(initial || "");
-  if (initial > 10) custom.value = initial;
+  select.value = String(initial || "");
   select.disabled = false;
   render();
   picker.hidden = false;
@@ -57,7 +51,6 @@
   names.hidden = true;
   form.querySelector("label[for=id_captain]").textContent = "Member 1 · Team lead’s full name";
   select.addEventListener("change", render);
-  custom.addEventListener("input", render);
   window.addEventListener("pageshow", render);
   form.addEventListener("submit", () => {
     names.value = rows.filter(input => !input.disabled).map(input => input.value.trim()).join("\n");

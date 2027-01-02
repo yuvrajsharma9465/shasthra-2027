@@ -111,7 +111,7 @@ def rotate_team_password(actor, team):
     user = get_user_model().objects.select_for_update().get(pk=team.login_user_id)
     if user.is_staff or user.is_superuser or Membership.all_objects.filter(user=user).exists():
         raise PermissionDenied
-    secret = "S27-" + secrets.token_urlsafe(16)
+    secret = secrets.token_urlsafe(9)
     user.set_password(secret)
     user.save(update_fields=["password"])
     team.login_user = user

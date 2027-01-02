@@ -1,6 +1,9 @@
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.password_validation import (
+    MinimumLengthValidator, get_default_password_validators, validate_password,
+)
 from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
@@ -9,6 +12,30 @@ from .models import Checkpoint, Event, Membership, Team
 from .staff_google import ROLES
 
 User = get_user_model()
+
+
+def validate_team_password(password, user=None):
+    if not 7 <= len(password) <= 12:
+        raise ValidationError("Use 7–12 characters for the team password.")
+    validators = [v for v in get_default_password_validators()
+                  if not isinstance(v, MinimumLengthValidator)]
+    validate_password(password, user, password_validators=validators)
+
+
+class TeamPasswordChangeForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["new_password1"].help_text = "Use 7–12 characters, including letters."
+        for name in ("new_password1", "new_password2"):
+            self.fields[name].widget.attrs.update(minlength=7, maxlength=12)
+
+    def validate_password_for_user(self, user, password_field_name="new_password2"):
+        value = self.cleaned_data.get(password_field_name)
+        if value:
+            try:
+                validate_team_password(value, user)
+            except ValidationError as error:
+                self.add_error(password_field_name, error)
 
 
 class LoginForm(forms.Form):
@@ -38,7 +65,7 @@ class JoinForm(forms.Form):
     captain = forms.CharField(label="Team lead’s full name", max_length=90)
     members = forms.CharField(
         required=False,
-        label="Other members (optional)",
+        label="Other members (up to 4)",
         max_length=1000,
         widget=forms.Textarea(attrs={"rows": 3, "placeholder": "One full name per line"}),
     )
@@ -62,15 +89,16 @@ class JoinForm(forms.Form):
     )
     password = forms.CharField(
         label="Team password",
-        min_length=12,
-        max_length=256,
+        min_length=7,
+        max_length=12,
         strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
-        help_text="Use at least 12 characters. Choose a new password just for this team.",
+        help_text="Use 7–12 characters. Choose a new password just for this team.",
     )
     password_confirm = forms.CharField(
         label="Confirm team password",
-        max_length=256,
+        min_length=7,
+        max_length=12,
         strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
@@ -92,7 +120,7 @@ class JoinForm(forms.Form):
                 self.add_error("password", "Enter a team password.")
             else:
                 try:
-                    validate_password(
+                    validate_team_password(
                         password,
                         User(
                             username=data.get("username", ""),
@@ -113,6 +141,8 @@ class JoinForm(forms.Form):
 
     def clean_members(self):
         names = [n.strip() for n in self.cleaned_data["members"].splitlines() if n.strip()]
+        if len(names) > 4:
+            raise ValidationError("A team can have up to 5 people including the lead.")
         if "team_size" in self.data and self.data["team_size"] != str(len(names) + 1):
             raise ValidationError("Enter one full name for every team member, including the lead above.")
         if any(len(n) > 90 for n in names):
@@ -280,10 +310,11 @@ class TeamAccessForm(forms.Form):
     team_id = forms.CharField(
         label="Or set a custom password (optional)",
         required=False,
-        max_length=256,
+        min_length=7,
+        max_length=12,
         strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
-        help_text="Use at least 12 characters. Never use a public team number.",
+        help_text="Use 7–12 characters. Never use a public team number.",
     )
     unlink = forms.BooleanField(label="Disconnect Google account", required=False)
 
@@ -310,9 +341,7 @@ class TeamAccessForm(forms.Form):
         if data.get("issue") and secret:
             raise ValidationError("Choose either a generated password or a custom password.")
         if secret:
-            if len(secret) < 12:
-                raise ValidationError("The team password needs at least 12 characters.")
-            validate_password(secret)
+            validate_team_password(secret)
         return data
 
 
