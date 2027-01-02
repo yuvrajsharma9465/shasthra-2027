@@ -113,6 +113,8 @@ class JoinForm(forms.Form):
 
     def clean_members(self):
         names = [n.strip() for n in self.cleaned_data["members"].splitlines() if n.strip()]
+        if "team_size" in self.data and self.data["team_size"] != str(len(names) + 1):
+            raise ValidationError("Enter one full name for every team member, including the lead above.")
         if any(len(n) > 90 for n in names):
             raise ValidationError("Keep each name within 90 characters.")
         return names

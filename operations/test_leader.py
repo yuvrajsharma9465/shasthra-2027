@@ -82,6 +82,16 @@ class LeaderRegistration(TestCase):
     def login(self, username="CIRCUITS_27", password=SECRET):
         return self.member.post("/login/team/", dict(username=username, password=password))
 
+    def test_size_includes_lead_and_requires_complete_roster(self):
+        proof(self.client)
+        incomplete = submit(self.client, team_size="4")
+        self.assertContains(incomplete, "Enter one full name")
+        self.assertFalse(Team.objects.filter(name=FORM["name"]).exists())
+        self.assertRedirects(submit(self.client, team_size="3"), "/my-team/")
+        team = Team.objects.get(name=FORM["name"])
+        self.assertEqual(list(team.members.order_by("pk").values_list("name", flat=True)),
+                         ["Lead Name", "Member One", "Member Two"])
+
     def test_register_and_member_access(self):
         team = self.signup()
         user = team.login_user

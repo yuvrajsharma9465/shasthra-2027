@@ -82,6 +82,15 @@
 .join-details .join-section small { line-height: 1.5; }
 .join-details .helptext { margin-top: 5px; line-height: 1.45; }
 .join-details .entry-field textarea { min-height: 72px; }
+.join-details [hidden] { display:none!important }
+.join-details .size-picker { padding:15px; border:1px solid #514773; border-radius:14px; background:linear-gradient(115deg,#302547,#172530) }
+.size-picker label small { display:inline; color:#95e6d8; margin-left:5px }
+.size-picker select,.size-picker input { width:100%; min-height:46px; color-scheme:dark }
+.size-picker input,.size-picker [role=status] { display:block; margin-top:9px }
+.size-picker [role=status] { color:#c8d0e7; line-height:1.45 }
+.teammate-list { display:grid; gap:15px }
+.teammate-list label { display:block; min-width:0 }
+.teammate-list input { display:block; margin-top:6px; width:100% }
 .gate-layout:has(.join-details) .gate-art { align-self: start; position: sticky; top: 10vh; }
 @media(max-width: 540px) {
   .join-details.stack { grid-template-columns: minmax(0,1fr); }

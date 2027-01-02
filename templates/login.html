@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load ui %}
+{% extends "base.html" %}{% load ui static %}
 {% block auth %}
 <main class="entrance">
   <div class="gate-top">
@@ -49,10 +49,25 @@
             <input type="hidden" name="registration_proof" value="{{ registration_proof }}">
             {{ form.non_field_errors }}
             {% for field in form %}
+              {% if field.name == 'captain' %}
+              <div class="entry-field size-picker" hidden data-count="{{ form.data.team_size }}">
+                <label for="choose-size">Team size <small>Including you</small></label>
+                <select id="choose-size" required disabled>
+                  <option value="">Choose total team size</option>
+                  <option value="1">1 · Just me</option>
+                  {% for n in "23456789" %}<option value="{{ n }}">{{ n }} people</option>{% endfor %}
+                  <option value="10">10 people</option>
+                  <option value="more">More than 10</option>
+                </select>
+                <input type="number" min="11" max="501" inputmode="numeric" aria-label="Total team size including you" placeholder="Enter total team size" hidden disabled required>
+                <small role="status">You are member 1. Choose a size to add your teammates.</small>
+              </div>
+              {% endif %}
               {% if field.name == 'username' %}<div class="join-section"><h3>Team login</h3><small>Share these credentials privately with members. Keep your personal Google password separate.</small></div>{% endif %}
               <div class="entry-field field-{{ field.name }}">{{ field.label_tag }}{{ field }}{{ field.errors }}
               {% if field.help_text %}<small class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}</div>
             {% endfor %}
+            <script src="{% static 'team-size.js' %}" defer></script>
             <button class="btn primary">Create my team {% icon 'arrow-right' 17 %}</button>
           </form>
         {% endif %}
