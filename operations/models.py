@@ -74,6 +74,7 @@ class Team(models.Model):
     track = models.CharField(max_length=60)
     project = models.CharField(max_length=120, blank=True)
     submission = models.URLField(blank=True)
+    website = models.URLField(max_length=2048, blank=True, null=True)
     login_user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

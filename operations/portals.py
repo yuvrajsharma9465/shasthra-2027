@@ -455,8 +455,10 @@ def project(request, pk):
             instance=item,
         )
         if request.method == "POST" and request.FILES:
-            form.add_error(None, "File uploads are disabled. Submit an HTTPS project link.")
+            form.add_error(None, "Submit only the repository and live website links.")
         if form.is_valid():
+            if not item.project or item.website:
+                item.project = item.submission.rsplit("/", 1)[-1]
             item.submitted_at = timezone.now()
             form.save()
             if admin:

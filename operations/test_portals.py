@@ -149,11 +149,15 @@ class PortalTests(TestCase):
         team, _ = self.join()
         url = reverse("project", args=[team.pk])
         download = reverse("project_file", args=[team.pk])
+        self.assertEqual(list(self.client.get(url).context["form"].fields), ["submission", "website"])
         data = {
-            "project": "Accessible maps",
-            "summary": "Step-free routes",
+            "website": "https://example.github.io/project/",
             "submission": "https://github.com/example/project",
         }
+        for invalid in ("", "https://localhost:8000", data["submission"], "javascript:alert(1)"):
+            response = self.client.post(url, {**data, "website": invalid})
+            self.assertIn("website", response.context["form"].errors)
+        self.assertEqual(self.client.post(url, {**data, "submission": ""}).status_code, 200)
         self.assertContains(
             self.client.post(url, {**data, "submission": "javascript:alert(1)"}), "valid URL"
         )
@@ -162,6 +166,9 @@ class PortalTests(TestCase):
         )
         self.assertRedirects(self.client.post(url, data), "/my-team/")
         team.refresh_from_db()
+        self.assertEqual(team.website, data["website"])
+        self.assertEqual(team.project, "project")
+        self.assertEqual(team.submission, data["submission"])
         self.assertFalse(team.project_file)
         # Previously uploaded files remain protected and available to allowed reviewers.
         team.project_file.save("pitch.pdf", SimpleUploadedFile("pitch.pdf", b"%PDF-1.7\n%Test"))
@@ -180,6 +187,8 @@ class PortalTests(TestCase):
         self.client.post(detail, {"body": "Test the ramp detector"})
         self.client.force_login(self.judge.user)
         self.assertContains(self.client.get(detail), "Test the ramp detector")
+        self.assertContains(self.client.get(detail), data["website"])
+        self.assertContains(self.client.get(detail), data["submission"])
         self.assertEqual(self.client.get(download).status_code, 200)
         self.client.post(
             detail, dict(mode="submit", version=0, innovation=9, execution=8, impact=10)

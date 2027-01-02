@@ -1,3 +1,7 @@
+import re
+from ipaddress import ip_address
+from urllib.parse import urlsplit
+
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import PasswordChangeForm
@@ -157,18 +161,33 @@ class ProjectForm(forms.ModelForm):
         assume_scheme="https",
         validators=[URLValidator(schemes=["http", "https"])],
     )
-    project = forms.CharField(label="Project title", max_length=120)
-    summary = forms.CharField(
-        label="What did you build?", max_length=3000, widget=forms.Textarea(attrs={"rows": 4})
+    website = forms.URLField(
+        label="Live website URL",
+        assume_scheme="https",
+        max_length=2048,
+        widget=forms.URLInput(attrs={"placeholder": "https://your-project.example.org"}),
     )
 
     class Meta:
         model = Team
-        fields = ["project", "summary", "submission"]
+        fields = ["submission", "website"]
+
+    def clean_website(self):
+        link = self.cleaned_data["website"]
+        url = urlsplit(link)
+        host = (url.hostname or "").lower().rstrip(".")
+        try:
+            public = ip_address(host).is_global
+        except ValueError:
+            public = "." in host and not host.endswith((".local", ".localhost", ".internal"))
+        if (
+            url.scheme != "https" or not public or "@" in url.netloc or "\\" in link
+            or host in ("github.com", "www.github.com", "gist.github.com")
+        ):
+            raise ValidationError("Enter the public HTTPS address of your deployed website.")
+        return link
 
     def clean_submission(self):
-        from urllib.parse import urlsplit
-
         link = self.cleaned_data["submission"]
         if not link:
             raise ValidationError("Add your GitHub repository link.")
@@ -181,13 +200,15 @@ class ProjectForm(forms.ModelForm):
             raise ValidationError("Enter a valid HTTPS GitHub repository URL.") from None
         if (
             url.hostname != "github.com"
-            or len([part for part in url.path.split("/") if part]) < 2
+            or not re.fullmatch(r"/[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,104}/?", url.path)
+            or url.path.rstrip("/").split("/")[-1] in (".", "..", ".git")
+            or "@" in url.netloc or url.query or url.fragment
             or port not in (None, 443)
         ):
             raise ValidationError(
                 "Enter a GitHub repository URL, such as https://github.com/organisation/repository."
             )
-        return link
+        return link.rstrip("/").removesuffix(".git")
 
 
 class GoogleStaffForm(forms.Form):

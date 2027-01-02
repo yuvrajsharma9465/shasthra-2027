@@ -47,6 +47,7 @@ def _revision(request):
                     "placement__room__location",
                     "project",
                     "submission",
+                    "website",
                     "summary",
                     "submitted_at",
                 )
@@ -99,6 +100,8 @@ def _revision(request):
                     "team__placement__room__name",
                     "team__placement__room__location",
                     "team__project",
+                    "team__website",
+                    "team__submission",
                     "team__submitted_at",
                     "evaluation__version",
                     "evaluation__submitted_at",

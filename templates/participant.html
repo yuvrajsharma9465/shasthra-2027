@@ -8,7 +8,7 @@
     <h2 class="project">{{ item.project|default:"Submit your project" }}</h2>
     <p class="muted">{{ item.track }}{% if item.submitted_at %} · Updated {{ item.submitted_at|date:"j M, H:i" }} IST{% endif %}</p>
     {% include "project_links.html" %}
-    {% if not item.project %}<p>Share what your team built. Add your GitHub repository link and give assigned reviewers access if it is private.</p>{% endif %}
+    {% if not item.website %}<p>Submit your GitHub repository and live website links. Give reviewers access if the repository is private.</p>{% endif %}
     {% if graded %}<p>Scoring has started. Contact the organiser to request a correction.</p>
     {% elif gate.event.submissions_open %}<a class="btn primary submission-button" href="{% url 'project' item.pk %}">{% icon 'upload' 17 %}{% if item.project %}Update project{% else %}Submit project{% endif %}</a>
     {% else %}<p>Submissions are currently closed.</p>{% endif %}

@@ -21,10 +21,10 @@ def install_rooms():
         plan = executor.migration_plan(targets)
         if not plan:
             return False
-        if [(step.app_label, step.name, backwards) for step, backwards in plan] != [
-            ("operations", "0006_rooms", False)
-        ]:
-            raise CommandError("Unexpected migration plan. No room tables installed.")
+        steps = [(step.app_label, step.name, backwards) for step, backwards in plan]
+        allowed = [("operations", "0006_rooms", False), ("operations", "0007_team_website", False)]
+        if steps not in (allowed, allowed[1:]):
+            raise CommandError("Unexpected migration plan. No changes made.")
         executor.migrate(targets, plan=plan)
         if MigrationExecutor(connection).migration_plan(targets):
             raise CommandError("Room installation was not recorded.")
@@ -38,7 +38,7 @@ class Command(BaseCommand):
         parser.add_argument(
             "--install-rooms",
             action="store_true",
-            help="Allow only the additive 0006 room tables after checking the existing event.",
+            help="Allow only pending room tables and the optional project website column.",
         )
 
     def handle(self, *args, **kwargs):
@@ -65,7 +65,7 @@ class Command(BaseCommand):
                 )
             cache.get("deployment:probe")
             if pending and install_rooms():
-                self.stdout.write("Room tables installed.")
+                self.stdout.write("Project website schema ready.")
             from operations.models import Room, RoomDuty, TeamRoom
 
             for model in (Room, RoomDuty, TeamRoom):

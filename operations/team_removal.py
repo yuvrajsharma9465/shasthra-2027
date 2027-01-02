@@ -124,6 +124,7 @@ def review(actor, pk, lock=False):
             team.project,
             team.summary,
             team.submission,
+            team.website,
             team.submitted_at,
             team.project_file.name,
             team.login_user_id,

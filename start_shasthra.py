@@ -60,12 +60,13 @@ def prepare_members(connection):
     if not plan:
         return
     expected = [("operations", "0005_member_recovery", False), ("operations", "0006_rooms", False)]
+    expected.append(("operations", "0007_team_website", False))
     steps = [(migration.app_label, migration.name, backwards) for migration, backwards in plan]
-    if steps not in (expected, expected[1:]):
+    if steps not in (expected, expected[1:], expected[2:]):
         raise SystemExit(
             "Unexpected migration plan. Check the release first. No database changes made."
         )
-    print("This update adds room tables and any pending member recovery fields.")
+    print("This adds a project website field and pending room or member recovery updates.")
     print("Make a fresh private database backup first. No existing members will be removed.")
     if (
         input(
@@ -81,7 +82,7 @@ def prepare_members(connection):
         executor.migrate(targets, plan=plan)
     if MigrationExecutor(connection).migration_plan(targets):
         raise SystemExit("Migration check failed. Stop and review the database status.")
-    print("Room management update 0006 applied.")
+    print("Project website update 0007 applied.")
 
 
 def main():

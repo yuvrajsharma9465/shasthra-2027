@@ -55,7 +55,7 @@ For the existing Windows Supabase setup, run **Start-Shasthra.cmd**. See [local 
 
 **Admin** can add/edit people and teams, assign or remove reviewers, manage accounts and change registration, submission and check-in windows. The owner also has the **Owner console** for advanced records. Use **Teams → Open → Staff assignments** to assign a mentor and judge. **Remove access** keeps historical reviews. **Reopen score** puts a final score back into draft and removes it from the rankings until resubmission.
 
-**Mentor** opens an assigned team and writes a session note. **Judge** sees the project, download and mentor reviews together. Judges can save a draft or submit final marks. The first final score locks team edits. An admin can make a correction or reopen all final scores for the team. Only the team, its assigned reviewers and event admins can download a project. Review notes stay internal.
+**Mentor** opens an assigned team and writes a session note. Teams submit only the GitHub repository URL and live website URL. **Judge** sees the links and mentor reviews together. Judges can save a draft or submit final marks. The first final score locks team edits. An admin can make a correction or reopen all final scores for the team. Only the team, its assigned reviewers and event admins can download a project. Review notes stay internal.
 
 ## Approve a judge, mentor or coordinator
 

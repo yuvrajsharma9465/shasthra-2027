@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% load ui %}
 {% block content %}<section class="card pad narrow">
-<h2>{{ item.name }} · {{ item.track }}</h2><p>Submit an HTTPS GitHub repository link. Give assigned reviewers access to a private repository.</p>
-{% if item.project_file %}<p><a class="textlink" href="{% url 'project_file' item.pk %}">Download current file</a> · Previously uploaded file</p>{% endif %}
+<h2>{{ item.name }} · {{ item.track }}</h2>
+<p>Both links are required. Give reviewers access if your repository is private.</p>
 <form method="post" class="stack">{% csrf_token %}{{ form.as_p }}
 <div class="actions"><button class="btn primary">{% icon 'upload' 16 %} Save submission</button>
 <a class="btn" href="{% if member %}{% url 'team' item.pk %}{% else %}{% url 'team_space' %}{% endif %}">Cancel</a></div>
