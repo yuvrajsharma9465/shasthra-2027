@@ -8,6 +8,10 @@
 {% endblock %}
 {% block content %}
 {% if member.role == 'admin' %}
+<section class="overview-welcome" aria-label="Event shortcuts">
+  <div><span class="overview-eyebrow">SHASTHRA 2027 · COMMAND CENTRE</span><h2>Everything your event needs, in one place.</h2><p>Manage your teams, rooms and check-ins as the event unfolds.</p></div>
+  <div class="overview-actions"><a href="{% url 'rooms' %}">{% icon 'panels-top-left' 18 %}<span>Manage rooms<small>Teams and staff</small></span>{% icon 'arrow-right' 16 %}</a><a href="{% url 'roll_call' %}">{% icon 'user-round-check' 18 %}<span>Attendance desk<small>Check participants in</small></span>{% icon 'arrow-right' 16 %}</a><a href="{% url 'accounts' %}">{% icon 'shield-check' 18 %}<span>Staff access<small>Manage roles</small></span>{% icon 'arrow-right' 16 %}</a></div>
+</section>
 <div class="metrics">
   <a class="card metric" href="{% url 'people' %}"><div class="row"><span class="tile">{% icon "users" %}</span>Participants</div><b>{{ n|intcomma }}</b>{% icon "arrow-up-right" 17 %}</a>
   <a class="card metric" href="{% url 'teams' %}"><div class="row"><span class="tile">{% icon "layers-3" %}</span>Teams</div><b>{{ teams|intcomma }}</b>{% icon "arrow-up-right" 17 %}</a>
