@@ -8,10 +8,12 @@
 {% endblock %}
 {% block content %}
 {% if member.role == 'admin' %}
-<section class="overview-welcome" aria-label="Event shortcuts">
-  <div><span class="overview-eyebrow">SHASTHRA 2027 · COMMAND CENTRE</span><h2>Everything your event needs, in one place.</h2><p>Manage your teams, rooms and check-ins as the event unfolds.</p></div>
-  <div class="overview-actions"><a href="{% url 'rooms' %}">{% icon 'panels-top-left' 18 %}<span>Manage rooms<small>Teams and staff</small></span>{% icon 'arrow-right' 16 %}</a><a href="{% url 'roll_call' %}">{% icon 'user-round-check' 18 %}<span>Attendance desk<small>Check participants in</small></span>{% icon 'arrow-right' 16 %}</a><a href="{% url 'accounts' %}">{% icon 'shield-check' 18 %}<span>Staff access<small>Manage roles</small></span>{% icon 'arrow-right' 16 %}</a></div>
-</section>
+<div class="desk-links" role="navigation" aria-label="Event shortcuts">
+  <a href="{% url 'rooms' %}">{% icon 'panels-top-left' 18 %}<span>Rooms <b>{{ room_count }}</b></span></a>
+  <a href="{% url 'add_team' %}">{% icon 'plus' 18 %} Add team</a>
+  <a href="{% url 'accounts' %}">{% icon 'shield-check' 18 %} Staff access</a>
+  <a href="{% url 'roll_call' %}">{% icon 'user-round-check' 18 %} Attendance desk</a>
+</div>
 <div class="metrics">
   <a class="card metric" href="{% url 'people' %}"><div class="row"><span class="tile">{% icon "users" %}</span>Participants</div><b>{{ n|intcomma }}</b>{% icon "arrow-up-right" 17 %}</a>
   <a class="card metric" href="{% url 'teams' %}"><div class="row"><span class="tile">{% icon "layers-3" %}</span>Teams</div><b>{{ teams|intcomma }}</b>{% icon "arrow-up-right" 17 %}</a>
@@ -25,6 +27,22 @@
   <a class="card metric" href="{% url 'people' %}?status=waiting"><div class="row"><span class="tile t3">{% icon "clock-3" %}</span>Awaiting arrival</div><b>{{ waiting|intcomma }}</b>{% icon "arrow-up-right" 17 %}</a>
   <a class="card metric" href="{% url 'attendance' %}"><div class="row"><span class="tile t4">{% icon "activity" %}</span>Attendance</div><b>{{ percent }}%</b>{% icon "arrow-up-right" 17 %}</a>
 </div>
+{% endif %}
+{% if member.role == 'admin' %}
+<section class="day-plan card">
+  <div class="plan-rooms">
+    <div class="plan-title"><h2>Room allocation</h2><a class="textlink" href="{% url 'rooms' %}">Manage {% icon 'arrow-right' 15 %}</a></div>
+    <div class="allocation"><b>{{ placed|intcomma }}</b> of {{ teams|intcomma }} teams placed</div>
+    <progress max="{% if teams %}{{ teams|unlocalize }}{% else %}1{% endif %}" value="{{ placed|unlocalize }}" aria-label="Teams with rooms"></progress>
+    <div class="floor-tags">{% for r in busiest %}<a href="{% url 'room_edit' r.pk %}">{{ r.name }} <b>{{ r.total }}</b></a>{% empty %}<a href="{% url 'room_create' %}">{% icon 'plus' 14 %} Create first room</a>{% endfor %}</div>
+  </div>
+  <div class="plan-tasks">
+    <h2>Pending work</h2>
+    <a href="{% url 'rooms' %}#waiting"><i></i>Teams without a room <b>{{ unplaced|intcomma }}</b>{% icon 'chevron-right' 15 %}</a>
+    <a href="{% url 'teams' %}?projects=pending"><i></i>Projects pending <b>{{ pending_projects|intcomma }}</b>{% icon 'chevron-right' 15 %}</a>
+    <a href="{% url 'people' %}?status=waiting"><i></i>Awaiting arrival <b>{{ waiting|intcomma }}</b>{% icon 'chevron-right' 15 %}</a>
+  </div>
+</section>
 {% endif %}
 <div class="duo">
   <article class="card insights">

@@ -157,6 +157,15 @@ def dashboard(request):
     )
     if m.role == "admin":
         context["ranked"] = results(m)[:5]
+        rooms = list(m.event.rooms.annotate(
+            total=Count("placements", filter=Q(placements__team__event=m.event))
+        ).order_by("-total", "name").values("pk", "name", "total"))
+        placed = sum(room["total"] for room in rooms)
+        context.update(
+            room_count=len(rooms), busiest=rooms[:4], placed=placed,
+            unplaced=max(0, team_count - placed),
+            pending_projects=max(0, team_count - context["projects"]),
+        )
         context["project_percent"] = (
             round(100 * context["projects"] / team_count) if team_count else 0
         )

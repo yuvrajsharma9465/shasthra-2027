@@ -84,5 +84,6 @@
     counts();
   }
   root.querySelectorAll("[data-tools]").forEach(el => { el.hidden = false; });
-  select(active.dataset.view);
+  select(location.hash === "#waiting" && root.querySelector('[data-view="waiting"]')
+    ? "waiting" : active.dataset.view);
 })();
